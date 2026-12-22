@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1d2633"/>
+      <stop offset="1" stop-color="#12161d"/>
+    </linearGradient>
+    <linearGradient id="board" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b3a2a"/>
+      <stop offset="1" stop-color="#12261c"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="624" height="284" rx="18" fill="url(#bg)" stroke="#334155" stroke-width="2"/>
+  <!-- left card: units / annotations -->
+  <rect x="28" y="30" width="168" height="240" rx="12" fill="#18202b" stroke="#2b3a4d"/>
+  <rect x="42" y="44" width="92" height="12" rx="6" fill="#3b82f6"/>
+  <rect x="42" y="68" width="140" height="26" rx="7" fill="#243244"/>
+  <rect x="50" y="77" width="56" height="8" rx="4" fill="#93c5fd"/>
+  <circle cx="170" cy="81" r="5" fill="#fbbf24"/>
+  <rect x="42" y="102" width="140" height="26" rx="7" fill="#1f2a38"/>
+  <rect x="50" y="111" width="78" height="8" rx="4" fill="#64748b"/>
+  <rect x="42" y="136" width="140" height="26" rx="7" fill="#1f2a38"/>
+  <rect x="50" y="145" width="64" height="8" rx="4" fill="#64748b"/>
+  <rect x="42" y="172" width="140" height="40" rx="7" fill="#172231" stroke="#2b3a4d"/>
+  <circle cx="58" cy="192" r="7" fill="none" stroke="#22d3ee" stroke-width="3"/>
+  <circle cx="80" cy="192" r="7" fill="none" stroke="#f472b6" stroke-width="3"/>
+  <circle cx="102" cy="192" r="7" fill="none" stroke="#4ade80" stroke-width="3"/>
+  <rect x="42" y="226" width="100" height="24" rx="12" fill="#2563eb"/>
+  <rect x="62" y="235" width="60" height="6" rx="3" fill="#dbeafe"/>
+
+  <!-- board canvas -->
+  <rect x="212" y="30" width="400" height="240" rx="12" fill="#141a22" stroke="#2b3a4d"/>
+  <!-- copper pour -->
+  <path d="M236 58 H430 V176 H392 V210 H236 Z" fill="#7f1d1d" opacity="0.85"/>
+  <!-- inner pour hints -->
+  <rect x="498" y="150" width="88" height="96" rx="6" fill="#1d4ed8" opacity="0.45"/>
+  <!-- footprints -->
+  <rect x="300" y="78" width="70" height="56" rx="8" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
+  <g fill="#e2e8f0">
+    <rect x="292" y="86" width="6" height="10" rx="1"/><rect x="292" y="104" width="6" height="10" rx="1"/>
+    <rect x="292" y="122" width="6" height="10" rx="1"/>
+    <rect x="372" y="86" width="6" height="10" rx="1"/><rect x="372" y="104" width="6" height="10" rx="1"/>
+    <rect x="372" y="122" width="6" height="10" rx="1"/>
+  </g>
+  <circle cx="335" cy="106" r="6" fill="#64748b"/>
+  <rect x="430" y="58" width="38" height="30" rx="4" fill="#1e293b" stroke="#64748b"/>
+  <rect x="430" y="102" width="38" height="30" rx="4" fill="#1e293b" stroke="#64748b"/>
+  <rect x="430" y="146" width="38" height="30" rx="4" fill="#1e293b" stroke="#64748b"/>
+  <rect x="246" y="196" width="32" height="18" rx="3" fill="#0f172a" stroke="#94a3b8"/>
+  <rect x="286" y="196" width="32" height="18" rx="3" fill="#0f172a" stroke="#94a3b8"/>
+  <!-- traces: highlighted new routes -->
+  <g stroke="#ec4899" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M305 132 V162 H372 V176"/>
+    <path d="M335 134 V154 H404"/>
+    <path d="M372 150 H448 V172"/>
+  </g>
+  <g stroke="#22d3ee" stroke-width="3" fill="none" stroke-linecap="round">
+    <path d="M262 196 V172 H292"/>
+    <path d="M318 196 V182 H360"/>
+  </g>
+  <!-- vias and pads -->
+  <g fill="#f9a8d4">
+    <circle cx="404" cy="154" r="4"/><circle cx="448" cy="172" r="4"/>
+    <circle cx="372" cy="176" r="4"/>
+  </g>
+  <g fill="#fbbf24">
+    <circle cx="246" cy="196" r="4"/><circle cx="286" cy="196" r="4"/>
+  </g>
+  <!-- change highlights -->
+  <circle cx="404" cy="154" r="10" fill="none" stroke="#ec4899" stroke-opacity="0.45" stroke-width="4"/>
+  <circle cx="448" cy="172" r="10" fill="none" stroke="#ec4899" stroke-opacity="0.45" stroke-width="4"/>
+  <!-- toolbar chips -->
+  <g fill="#1f2937">
+    <rect x="226" y="40" width="58" height="16" rx="8"/>
+    <rect x="290" y="40" width="58" height="16" rx="8"/>
+    <rect x="354" y="40" width="72" height="16" rx="8"/>
+  </g>
+  <g fill="#4ade80"><circle cx="238" cy="48" r="3"/></g>
+  <g fill="#60a5fa"><circle cx="302" cy="48" r="3"/></g>
+  <g fill="#f472b6"><circle cx="366" cy="48" r="3"/></g>
+  <!-- accept/reject buttons -->
+  <rect x="474" y="206" width="54" height="24" rx="12" fill="#16a34a"/>
+  <path d="M490 218 l5 5 l9 -10" fill="none" stroke="#eafff1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="536" y="206" width="54" height="24" rx="12" fill="#334155"/>
+  <path d="M555 212 l10 12 M565 212 l-10 12" stroke="#fca5a5" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

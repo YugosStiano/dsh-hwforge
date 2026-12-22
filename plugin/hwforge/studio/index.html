@@ -1,0 +1,1963 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>HWF Studio</title>
+<style>
+  :root { color-scheme: dark; --bg:#14161a; --panel:#1c1f25; --line:#2b2f37; --text:#e6e8ec; --muted:#9aa3ad; --accent:#5aa9e6; --ok:#4caf7d; --warn:#e0a33e; --bad:#e06c6c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:13px/1.5 "Segoe UI", "Microsoft YaHei", sans-serif; background:var(--bg); color:var(--text); height:100vh; display:flex; flex-direction:column; }
+  header { display:flex; gap:8px; align-items:center; padding:8px 10px; border-bottom:1px solid var(--line); background:var(--panel); }
+  header b { color:var(--accent); }
+  select, input, textarea, button { font:inherit; color:inherit; background:#20242b; border:1px solid var(--line); border-radius:5px; padding:4px 6px; }
+  button { cursor:pointer; background:#262b33; }
+  button:hover { border-color:var(--accent); }
+  button.primary { background:#22557d; border-color:#2f6f9f; }
+  button.danger { color:#ffb4b4; }
+  nav { display:flex; gap:4px; padding:6px 10px; border-bottom:1px solid var(--line); background:var(--panel); }
+  nav button { border-radius:5px 5px 0 0; border-bottom:none; }
+  nav button.active { background:#2a3038; color:var(--accent); }
+  main { flex:1; overflow:auto; padding:10px; }
+  section { display:none; }
+  section.active { display:block; }
+  .row { display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
+  .split { display:flex; gap:10px; align-items:stretch; width:100%; min-width:0; }
+  .col { flex:1 1 0; min-width:0; overflow:hidden; }
+  .box { border:1px solid var(--line); border-radius:6px; padding:8px; background:var(--panel); }
+  table { width:100%; border-collapse:collapse; }
+  th, td { border-bottom:1px solid var(--line); padding:4px 6px; text-align:left; vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  td input, td textarea { width:100%; }
+  ul.list { list-style:none; margin:0; padding:0; max-height:260px; overflow:auto; }
+  ul.list li { padding:4px 6px; border-bottom:1px solid var(--line); cursor:pointer; }
+  ul.list li.sel { background:#2a3038; color:var(--accent); }
+  .muted { color:var(--muted); }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+  pre { white-space:pre-wrap; background:#181b20; border:1px solid var(--line); border-radius:6px; padding:8px; max-height:420px; overflow:auto; }
+  .tag { border:1px solid var(--line); border-radius:999px; padding:1px 8px; font-size:11px; color:var(--muted); }
+
+  #boardSvg { width:100% !important; max-width:100% !important; height:calc(100vh - 250px) !important; display:block; }
+  .split > .col:last-child { max-width:calc(100vw - 600px); }
+  .split > .col:last-child { min-width:0; overflow:hidden; }
+  td button { margin:0 2px 2px 0; }
+
+  #units table { table-layout: fixed; }
+  #units table th:nth-child(1), #units table td:nth-child(1) { width:20%; }
+  #units table th:nth-child(2), #units table td:nth-child(2) { width:34%; }
+  #units table th:nth-child(3), #units table td:nth-child(3) { width:32%; }
+
+  .iconbtn { display:inline-flex; align-items:center; justify-content:center; width:28px; height:26px;
+             padding:0; border:1px solid var(--line); border-radius:5px; background:#262b33; cursor:pointer; }
+  .iconbtn:hover { border-color:var(--accent); color:var(--accent); }
+  .actions { white-space:nowrap; }
+  .actions .iconbtn { margin-left:4px; }
+  #units table td:last-child, #layout table td:last-child { width:78px; }
+
+  /* ---------- theme v2：统一卡片 / 自适应 ---------- */
+  :root { --radius: 10px; --card: #1b1f26; --card-2: #15181d; --gap: 12px; }
+  body { font-size: 13px; }
+  header {
+    gap: 10px; padding: 10px 14px; background: linear-gradient(180deg, #1d222a, #171b21);
+    border-bottom: 1px solid var(--line); flex-wrap: wrap;
+  }
+  header > * { height: 30px; }
+  nav { gap: 6px; padding: 8px 14px; background: transparent; border-bottom: 1px solid var(--line); }
+  nav button {
+    height: 30px; padding: 0 14px; border-radius: 999px; border: 1px solid transparent;
+    background: #20252d; color: var(--muted); transition: all .15s ease;
+  }
+  nav button:hover { color: var(--text); border-color: #343b45; }
+  nav button.active { background: #22557d; border-color: #2f6f9f; color: #eaf4ff; font-weight: 600; }
+  main {
+    flex: 1; min-height: 0; padding: var(--gap) 14px 18px; overflow: auto;
+    display: flex; flex-direction: column;
+  }
+  section.active { display: flex; flex-direction: column; gap: var(--gap); flex: 1; min-height: 0; }
+  .box, .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 12px; box-shadow: 0 1px 0 rgba(255,255,255,.02) inset;
+  }
+  .row { gap: 10px; margin-bottom: 10px; }
+  .row:last-child { margin-bottom: 0; }
+  .split { gap: var(--gap); align-items: stretch; }
+  .col { display: flex; flex-direction: column; gap: var(--gap); }
+  input, select, textarea, button { height: 30px; border-radius: 7px; }
+  textarea { height: auto; }
+  button { padding: 0 12px; transition: all .15s ease; }
+  button:hover { background: #2b313a; }
+  button.primary { background: #22557d; border-color: #2f6f9f; }
+  button.primary:hover { background: #2a6597; }
+  table { font-size: 12.5px; }
+  th { padding: 6px 8px; font-weight: 600; background: #191d23; position: sticky; top: 0; z-index: 1; }
+  td { padding: 6px 8px; }
+  tbody tr:hover { background: #1f242b; }
+  ul.list li { padding: 7px 10px; border-radius: 7px; border-bottom: none; margin-bottom: 2px; }
+  ul.list li:hover { background: #232930; }
+  ul.list li.sel { background: #22557d; color: #eaf4ff; }
+  .iconbtn { width: 28px; height: 26px; border-radius: 7px; }
+  #boardSvg, #boardHost { border-radius: var(--radius); }
+  .split > .col:last-child { max-width: none; overflow: hidden; }
+  #layout .col:last-child { flex: 1 1 auto; }
+  #layout { height: 100%; }
+  #layout .split { flex: 1; min-height: 0; flex-wrap: nowrap; }
+  #layout .col:first-child { flex: 0 0 38%; max-width: 440px; overflow: auto; }
+  #layout .col:last-child { display: flex; flex-direction: column; min-height: 0; }
+  #layout #boardSvg { flex: 1; min-height: 320px; height: auto !important; }
+  .muted { font-size: 12px; }
+  #errBanner { border-radius: 0 0 var(--radius) var(--radius); }
+  @media (max-width: 640px) {
+    #layout .split { flex-direction: column; }
+    #layout .col:first-child { flex: 1 1 auto; max-width: none; }
+    #layout #boardSvg { min-height: 420px; }
+  }
+  input[type=checkbox] { accent-color:#5aa9e6; width:14px; height:14px; }
+  input[type=radio] { accent-color:#5aa9e6; }
+
+  .spinner { width:12px; height:12px; border:2px solid #4a4230; border-top-color:#ffd166;
+             border-radius:50%; display:inline-block; animation: hwfspin .8s linear infinite; }
+  @keyframes hwfspin { to { transform: rotate(360deg); } }
+
+  #units table:has(#powerRows) th:nth-child(1), #units table:has(#powerRows) td:nth-child(1) { width:12%; }
+  #units table:has(#powerRows) th:nth-child(2), #units table:has(#powerRows) td:nth-child(2) { width:10%; }
+  #units table:has(#powerRows) th:nth-child(3), #units table:has(#powerRows) td:nth-child(3) { width:20%; }
+  #units table:has(#powerRows) th:nth-child(4), #units table:has(#powerRows) td:nth-child(4) { width:auto; }
+  #units table:has(#powerRows) td:last-child { width:96px; }
+  #units .box { overflow: visible; }
+
+  #units table { width:100% !important; table-layout:fixed !important; }
+  #units table th:last-child, #units table td:last-child { width:96px !important; }
+  #units table td:last-child { white-space:nowrap; }
+  #units table:has(#powerRows) th:nth-child(1), #units table:has(#powerRows) td:nth-child(1) { width:12% !important; }
+  #units table:has(#powerRows) th:nth-child(2), #units table:has(#powerRows) td:nth-child(2) { width:10% !important; }
+  #units table:has(#powerRows) th:nth-child(3), #units table:has(#powerRows) td:nth-child(3) { width:20% !important; }
+  #units table:has(#powerRows) th:nth-child(4), #units table:has(#powerRows) td:nth-child(4) { width:auto !important; }
+  #units table:has(#loopRows) th:nth-child(1), #units table:has(#loopRows) td:nth-child(1) { width:22% !important; }
+  #units table:has(#loopRows) th:nth-child(2), #units table:has(#loopRows) td:nth-child(2) { width:34% !important; }
+  #units table:has(#loopRows) th:nth-child(3), #units table:has(#loopRows) td:nth-child(3) { width:auto !important; }
+  #units table:has(#signalRows) th:nth-child(1), #units table:has(#signalRows) td:nth-child(1) { width:22% !important; }
+  #units table:has(#signalRows) th:nth-child(2), #units table:has(#signalRows) td:nth-child(2) { width:34% !important; }
+  #units table:has(#signalRows) th:nth-child(3), #units table:has(#signalRows) td:nth-child(3) { width:auto !important; }
+
+  header { flex-wrap: nowrap !important; overflow: hidden; gap: 6px; padding: 6px 10px; }
+  header > * { height: 28px; }
+  header .brand { font-size: 13px; white-space: nowrap; }
+  header .hdr-sel { min-width: 0; flex: 0 1 auto; }
+  header #projects { width: 220px; }
+  header #bindSession { width: 170px; }
+  header .hdr-btn { padding: 0 8px; font-size: 12px; white-space: nowrap; flex: 0 0 auto; }
+  header #agentBusy { flex: 0 0 auto; font-size: 12px; white-space: nowrap; }
+  header #status { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+</style>
+</head>
+<body>
+<header>
+    <b class="brand">HWF</b>
+    <select id="projects" class="hdr-sel project-sel"></select>
+    <button class="hdr-btn" onclick="openPicker('open')" title="打开工程目录">打开</button>
+    <button class="hdr-btn" onclick="openPicker('new')" title="新建工作区">新建</button>
+    <select id="bindSession" class="hdr-sel agent-sel" title="选择哪个会话来认领任务"></select>
+    <button class="hdr-btn primary" onclick="bindAgent()" title="将所选会话绑定到当前工程，并获取开始提示词">新建智能体</button>
+    <button class="hdr-btn" onclick="applyBinding()" title="切换认领会话">应用</button>
+    <span id="agentBusy" style="display:none;align-items:center;gap:6px;color:#ffd166"><span class="spinner"></span><span id="agentBusyText">智能体工作中</span></span>
+    <span id="status" class="muted hdr-status"></span>
+  </header>
+
+<nav>
+  <button data-tab="units" class="active">单元标注</button>
+  <button data-tab="project">工程偏好</button>
+  <button data-tab="prefs">PCB 偏好</button>
+  <button data-tab="layout">区域与指引</button>
+  <button data-tab="prompt">提示词</button>
+  <button data-tab="tasks">任务</button>
+</nav>
+
+<div id="errBanner" style="display:none;background:#5a1f1f;color:#ffd7d7;padding:6px 10px;font-size:12px"></div>
+<main>
+  <section id="units" class="active">
+    <div class="split">
+      <div class="col box" style="max-width:260px">
+        <div class="muted">单元</div>
+        <ul class="list" id="unitList"></ul>
+      </div>
+      <div class="col">
+        <div class="box">
+          <div class="row"><button onclick="discoverUnits()">识别单元</button><span id="discoverHint" class="muted"></span></div>
+          <div class="row"><button onclick="openSchematicPreview()">原理图预览</button><button onclick="refreshUnitData()">刷新引脚/网络</button><span id="unitDataInfo" class="muted"></span></div>
+          <div class="row"><b id="unitTitle">未选择单元</b><span class="tag" id="unitMeta"></span></div>
+          <div class="row"><label>布局备注</label></div>
+          <textarea id="layoutNotes" rows="2" style="width:100%"></textarea>
+          <div class="row" style="margin-top:6px"><label>布线备注</label></div>
+          <textarea id="routeNotes" rows="2" style="width:100%"></textarea>
+        </div>
+        <div class="box" style="margin-top:10px">
+          <div class="row"><b>关键信号</b><button onclick="addSignal()">+ 添加</button></div>
+          <table><thead><tr><th style="width:26%">网络</th><th style="width:34%">节点（R1.1, C2.2）</th><th>处理策略</th><th style="width:44px"></th></tr></thead><tbody id="signalRows"></tbody></table>
+        </div>
+        <div class="box" style="margin-top:10px">
+          <div class="row"><b>环路</b><button onclick="addLoop()">+ 添加</button></div>
+          <table><thead><tr><th style="width:26%">名称</th><th style="width:34%">节点（按顺序）</th><th>处理策略</th><th style="width:44px"></th></tr></thead><tbody id="loopRows"></tbody></table>
+        </div>
+        <div class="box" style="margin-top:10px">
+          <div class="row"><b>电源脚</b><button onclick="addPower()">+ 添加</button></div>
+          <table><thead><tr><th style="width:18%">位号</th><th style="width:10%">引脚</th><th style="width:22%">网络</th><th>处理策略</th><th style="width:44px"></th></tr></thead><tbody id="powerRows"></tbody></table>
+        </div>
+        <div class="row" style="margin-top:10px"><button class="primary" onclick="saveUnit()">保存单元</button><span id="unitStatus" class="muted"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="project">
+    <div class="row"><b>工程整体偏好</b><button onclick="addProjectPref()">+ 添加</button><button class="primary" onclick="saveProjectPrefs()">保存</button></div>
+    <table><thead><tr><th style="width:20%">分类</th><th>内容</th><th style="width:44px"></th></tr></thead><tbody id="projectPrefRows"></tbody></table>
+  </section>
+
+  <section id="prefs">
+    <div class="row"><b>PCB 板级偏好</b><button onclick="addBoardPref()">+ 添加</button><button class="primary" onclick="saveBoardPrefs()">保存</button><span id="prefStatus" class="muted"></span></div>
+    <table><thead><tr><th style="width:22%">项目</th><th>值</th><th style="width:78px">操作</th></tr></thead><tbody id="boardPrefRows"></tbody></table>
+  </section>
+
+  <section id="layout">
+    <div class="split">
+      <div class="col" style="max-width:560px; overflow:auto">
+      <div class="box">
+        <div class="row"><b>区域</b><button onclick="addRegion()">+ 添加区域</button></div>
+        <table><thead><tr><th style="width:16%">单元</th><th style="width:34%">多边形（x,y; x,y; …）</th><th>备注</th><th style="width:44px"></th></tr></thead><tbody id="regionRows"></tbody></table>
+      </div>
+      <div class="box" style="margin-top:10px">
+        <div class="row"><b>走线指引</b><button onclick="addGuide()">+ 添加指引</button></div>
+        <table><thead><tr><th style="width:16%">网络</th><th style="width:42%">路径（x,y; x,y; …）</th><th>备注</th><th style="width:44px"></th></tr></thead><tbody id="guideRows"></tbody></table>
+      </div>
+    <div class="row" style="margin-top:10px"><button class="primary" onclick="saveLayout()">保存区域与指引</button><span id="layoutStatus" class="muted"></span></div>
+
+      </div>
+      <div class="col" style="min-width:0">
+    <div class="row">
+      <label><input type="checkbox" id="cbTop" checked /> 顶层 F.Cu</label>
+      <label><input type="checkbox" id="cbBottom" checked /> 底层 B.Cu</label>
+      <span id="innerLayerBoxes" style="display:inline-flex;gap:8px"></span>
+      <label><input type="checkbox" id="cbZones" checked /> 铺铜</label>
+      <label><input type="checkbox" id="cbRegions" checked /> 区域</label>
+      <span style="flex:1"></span>
+      <span id="boardInfo" class="muted"></span>
+      <button onclick="resetView()">适应窗口</button>
+      <button id="btnLatest" class="primary" onclick="toggleLatestChange()">最新更改</button>
+      <button id="btnAcceptLatest" style="display:none" onclick="latestDecision(true)">✓ 接收更改</button>
+      <button id="btnRejectLatest" style="display:none" onclick="latestDecision(false)">✕ 拒绝更改</button>
+      <button onclick="loadBoard()">刷新板图</button>
+      <button id="finishDraw" style="display:none" class="primary" onclick="finishRegionDraw()">完成区域绘制</button>
+    </div>
+    <div class="box" style="padding:0; overflow:hidden">
+      <svg id="boardSvg" style="width:100%; height:calc(100vh - 210px); background:#0f1216; display:block"
+           xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+
+      </div>
+    </div>
+</section>
+  <section id="prompt">
+    <div class="row">
+      <label>目标</label>
+      <select id="scopeTarget">
+        <option value="pcb">PCB</option>
+        <option value="sch">原理图</option>
+      </select>
+      <label>范围</label>
+      <select id="scopeKind">
+        <option value="global">整板</option>
+        <option value="unit">单元</option>
+        <option value="custom">自定义</option>
+      </select>
+      <select id="scopeUnit"></select>
+      <input id="scopeText" placeholder="自定义范围说明，例如：只画 U5 外围电路 + 局部铺铜" style="flex:1; min-width:320px" />
+    </div>
+    <div class="row"><button onclick="previewPrompt()">预览提示词</button><button class="primary" id="savePromptBtn" disabled onclick="savePrompt()">保存修改 (Ctrl+S)</button><button onclick="updatePrompt()">更新提示词（AI 重写）</button><span id="promptStatus" role="status" class="muted"></span></div>
+    <textarea id="promptText" rows="22" style="width:100%;line-height:1.55;resize:vertical" aria-label="提示词预览与编辑" placeholder="点击预览提示词后，可直接编辑正文。保存不会触发 AI 重写。" spellcheck="false" readonly></textarea>
+  </section>
+
+
+  <section id="tasks">
+    <div class="box" style="margin-bottom:10px">
+      <div class="row">
+        <b>变更单</b>
+        <input id="changeNote" placeholder="本次改动的说明（可空）" style="flex:1;min-width:240px" />
+        <button class="primary" onclick="startChange()">开始更改</button>
+        <button onclick="loadChanges()">刷新</button>
+      </div>
+      <table><thead><tr><th style="width:22%">ID</th><th style="width:12%">状态</th><th>说明</th><th style="width:220px">操作</th></tr></thead><tbody id="changeRows"></tbody></table>
+    </div>
+    <div class="row"><button onclick="runDrc()">DRC 检查</button><span id="taskStatus" class="muted"></span></div>
+    <table><thead><tr><th>ID</th><th style="width:14%">类型</th><th style="width:10%">单元</th><th style="width:10%">状态</th><th style="width:8%">尝试</th><th>错误</th></tr></thead><tbody id="taskRows"></tbody></table>
+    <pre id="taskOutput" class="muted"></pre>
+  </section>
+    <div id="nodePickerModal" class="box" style="display:none; position:fixed; inset:3% 5%; z-index:50; background:#181b21; flex-direction:column">
+      <div class="row"><b id="nodePickerTitle">选择节点</b><span style="flex:1"></span><button onclick="closeNodePicker()">×</button></div>
+      <div class="split" style="flex:1; min-height:0">
+        <div class="col box" style="flex:1 1 auto; min-width:0; display:flex; flex-direction:column">
+          <div class="row" style="margin-bottom:6px">
+            <span class="muted">点击引脚选中/取消；滚轮缩放，拖动平移</span>
+            <span style="flex:1"></span>
+            <button onclick="zoomSch(0.8)">＋</button>
+            <button onclick="zoomSch(1.25)">－</button>
+            <button onclick="resetSchZoom()">适应</button>
+          </div>
+          <svg id="schSvg" style="flex:1; min-height:0; width:100%; background:#0f1216; display:block"></svg>
+        </div>
+        <div class="col box" style="flex:0 0 230px; overflow:auto">
+          <div class="muted">已选节点（按顺序）</div>
+          <div id="nodePath"></div>
+        </div>
+      </div>
+      <div class="row"><span class="muted">点击画布上的引脚即可增减；右侧可排序</span><span style="flex:1"></span><button class="primary" onclick="applyNodePicker()">确定</button></div>
+    </div>
+<div id="fsModal" style="display:none; position:fixed; inset:8% 14%; z-index:60; background:#181b21; border:1px solid #2b2f37; border-radius:8px; padding:10px; display:none; flex-direction:column">
+  <div class="row"><b id="fsTitle">选择工程目录</b><span style="flex:1"></span><button onclick="closePicker()">×</button></div>
+  <div class="row"><input id="fsPath" style="flex:1" placeholder="路径" /><button onclick="loadFs($('fsPath').value)">转到</button><button onclick="goUp()">↑ 上一级</button><button onclick="loadFs('')">驱动器</button></div>
+  <div id="fsList" style="overflow:auto; flex:1; border:1px solid #2b2f37; border-radius:6px"></div>
+  <div class="row" id="fsNewRow" style="display:none"><input id="fsName" placeholder="新工作区名称" style="flex:1" /></div>
+  <div class="row"><span id="fsHint" class="muted" style="flex:1"></span><button class="primary" onclick="confirmPicker()">确定</button></div>
+</div>
+<datalist id="unitOptions"></datalist>
+<datalist id="kindOptions"></datalist>
+<datalist id="netOptions"></datalist>
+</main>
+
+<script>
+
+function showError(message) {
+  const banner = document.getElementById('errBanner')
+  if (!banner) return
+  banner.style.display = 'block'
+  banner.textContent = '界面出错：' + message
+}
+window.addEventListener('error', (event) => showError(event.message || 'unknown error'))
+window.addEventListener('unhandledrejection', (event) => showError(String(event.reason && event.reason.message || event.reason)))
+
+let state = null;
+let currentUnit = null;
+let unitDraft = { criticalSignals: [], loops: [], powerPins: [] };
+const $ = (id) => document.getElementById(id);
+
+async function api(path, body) {
+  const options = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
+  const response = await fetch(path, options);
+  const text = await response.text();
+  try { return JSON.parse(text); } catch { return { ok: false, error: text.slice(0, 300) }; }
+}
+
+function setStatus(text, cls) { const el = $('status'); el.textContent = text || ''; el.className = cls || 'muted'; }
+
+document.querySelectorAll('nav button').forEach((button) => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('nav button').forEach((b) => b.classList.remove('active'));
+    document.querySelectorAll('section').forEach((s) => s.classList.remove('active'));
+    button.classList.add('active');
+    $(button.dataset.tab).classList.add('active');
+    if (button.dataset.tab === 'prompt' && !promptDoc) previewPrompt(true);
+  });
+});
+
+async function loadProjects() {
+  const data = await api('/api/projects');
+  const select = $('projects');
+  select.innerHTML = '';
+  (data.projects || []).forEach((item) => {
+    const option = document.createElement('option');
+    option.value = item.root;
+    option.textContent = `${item.workspace ? '[HWF]' : '[   ]'} ${item.name} — ${item.root}`;
+    select.appendChild(option);
+  });
+  const health = await api('/api/health');
+  if (health.root) {
+    const match = [...select.options].find((o) => o.value === health.root);
+    if (match) select.value = health.root;
+    await refresh();
+  } else if (select.options.length) {
+    select.selectedIndex = 0;
+    await openSelected();
+  } else {
+    setStatus('先选择一个工程');
+  }
+}
+
+async function openSelected() {
+  const root = $('projects').value;
+  if (!root) return;
+  const data = await api('/api/select', { root });
+  if (!data.ok) return setStatus(data.error, 'bad');
+  state = data; renderAll(); setStatus(`已打开 ${data.name}`, 'ok');
+}
+
+async function initSelected() {
+  const root = $('projects').value;
+  if (!root) return;
+  const data = await api('/api/init', { root });
+  if (!data.ok) return setStatus(data.error, 'bad');
+  await openSelected();
+}
+
+async function refresh() {
+  const data = await api('/api/state');
+  if (!data.ok) return;
+  state = data; renderAll();
+}
+
+function renderAll() {
+  if (!state) return;
+  if (!board) loadBoard();
+  renderUnits(); renderProjectPrefs(); renderBoardPrefs(); renderLayout(); renderTasks();
+  if (!promptDirty() && !promptSaving && promptDoc && promptDoc.root !== state.root) {
+    promptDoc = null;
+    $('promptText').value = '';
+  }
+  if (!promptDoc || promptDoc.root !== state.root) {
+    fillScopeUnits();
+    if (!promptDoc) $('promptStatus').textContent = `工程：${state.name}`;
+  }
+  syncPromptEditor();
+}
+
+/* ---------- units ---------- */
+function renderUnits() {
+  const list = $('unitList');
+  list.innerHTML = '';
+  (state.units || []).forEach((unit) => {
+    const li = document.createElement('li');
+    li.textContent = `${unit.id} ${unit.title || ''}`;
+    if (currentUnit === unit.id) li.classList.add('sel');
+    li.onclick = () => selectUnit(unit.id);
+    list.appendChild(li);
+  });
+  if (!currentUnit && state.units.length) selectUnit(state.units[0].id);
+}
+
+function selectUnit(id) {
+  currentUnit = id;
+  const unit = state.units.find((u) => u.id === id);
+  unitDraft = {
+    criticalSignals: JSON.parse(JSON.stringify(unit.criticalSignals || [])),
+    loops: JSON.parse(JSON.stringify(unit.loops || [])),
+    powerPins: JSON.parse(JSON.stringify(unit.powerPins || [])),
+    layoutNotes: unit.layoutNotes || '',
+    routeNotes: unit.routeNotes || '',
+  };
+  $('unitTitle').textContent = `${unit.id} ${unit.title || ''}`;
+  $('unitMeta').textContent = `sheet ${unit.sheet || '-'} · prompt v${unit.promptVersion}${unit.hasPrompt ? '（有）' : ''}`;
+  $('layoutNotes').value = unit.layoutNotes || '';
+  $('routeNotes').value = unit.routeNotes || '';
+  renderUnitRows();
+  renderUnits();
+}
+
+function cellInput(value, onchange, placeholder) {
+  const input = document.createElement('input');
+  input.value = value || '';
+  input.placeholder = placeholder || '';
+  input.oninput = (event) => onchange(event.target.value);
+  return input;
+}
+
+
+function iconButton(glyph, title, onclick, danger) {
+  const button = document.createElement('button');
+  button.className = 'iconbtn' + (danger ? ' danger' : '');
+  button.textContent = glyph;
+  button.title = title;
+  button.onclick = onclick;
+  return button;
+}
+
+function deleteButton(onclick) {
+  return iconButton('🗑', '删除', onclick, true);
+}
+
+function renderUnitRows() {
+  const signals = $('signalRows'); signals.innerHTML = '';
+  unitDraft.criticalSignals.forEach((row, index) => {
+    const tr = document.createElement('tr');
+    const td1 = document.createElement('td'); td1.appendChild(cellInput(row.net, (v) => { row.net = v; refreshDraft(); }));
+    const td2 = document.createElement('td'); td2.appendChild(cellInput((row.nodes || []).join(', '), (v) => { row.nodes = v.split(/[,，\s]+/).filter(Boolean); row.path = row.nodes.join(' → '); }));
+    const td3 = document.createElement('td'); td3.appendChild(cellInput(row.treatment, (v) => { row.treatment = v; }));
+    const td4 = document.createElement('td');
+    td4.className = 'actions';
+    td4.appendChild(iconButton('✎', '编辑节点路径 / 处理策略', () => openNodePicker('criticalSignals', index)));
+    td4.appendChild(deleteButton(() => { unitDraft.criticalSignals.splice(index, 1); renderUnitRows(); }));
+    tr.append(td1, td2, td3, td4); signals.appendChild(tr);
+  });
+  const loops = $('loopRows'); loops.innerHTML = '';
+  unitDraft.loops.forEach((row, index) => {
+    const tr = document.createElement('tr');
+    const td1 = document.createElement('td'); td1.appendChild(cellInput(row.name, (v) => { row.name = v; }));
+    const td2 = document.createElement('td'); td2.appendChild(cellInput((row.nodes || []).join(', '), (v) => { row.nodes = v.split(/[,，\s]+/).filter(Boolean); row.path = row.nodes.join(' → '); }));
+    const td3 = document.createElement('td'); td3.appendChild(cellInput(row.treatment, (v) => { row.treatment = v; }));
+    const td4 = document.createElement('td');
+    td4.className = 'actions';
+    td4.appendChild(iconButton('✎', '编辑节点路径 / 处理策略', () => openNodePicker('loops', index)));
+    td4.appendChild(deleteButton(() => { unitDraft.loops.splice(index, 1); renderUnitRows(); }));
+    tr.append(td1, td2, td3, td4); loops.appendChild(tr);
+  });
+  const powers = $('powerRows'); powers.innerHTML = '';
+  unitDraft.powerPins.forEach((row, index) => {
+    const tr = document.createElement('tr');
+    const td1 = document.createElement('td'); td1.appendChild(cellInput(row.ref, (v) => { row.ref = v; }));
+    const td2 = document.createElement('td'); td2.appendChild(cellInput(row.pin, (v) => { row.pin = v; }));
+    const td3 = document.createElement('td'); td3.appendChild(cellInput(row.net, (v) => { row.net = v; }));
+    const td4 = document.createElement('td'); td4.appendChild(cellInput(row.handling, (v) => { row.handling = v; }));
+    const td5 = document.createElement('td'); td5.className = 'actions';
+    td5.appendChild(iconButton('✎', '在原理图上选电源脚', () => openPowerPicker(index)));
+    td5.appendChild(deleteButton(() => { unitDraft.powerPins.splice(index, 1); renderUnitRows(); }));
+    tr.append(td1, td2, td3, td4, td5); powers.appendChild(tr);
+  });
+}
+
+function refreshDraft() { /* inputs already write into rows */ }
+function addSignal() { unitDraft.criticalSignals.push({ net: '', nodes: [], path: '', treatment: '' }); renderUnitRows(); }
+function addLoop() { unitDraft.loops.push({ name: '', nodes: [], path: '', treatment: '' }); renderUnitRows(); }
+function addPower() { unitDraft.powerPins.push({ ref: '', pin: '', net: '', handling: '' }); renderUnitRows(); }
+
+async function saveUnit() {
+  if (!currentUnit) return;
+  const body = { id: currentUnit, ...unitDraft, layoutNotes: $('layoutNotes').value, routeNotes: $('routeNotes').value };
+  const data = await api('/api/unit/save', body);
+  $('unitStatus').textContent = data.ok ? '已保存' : data.error;
+  $('unitStatus').className = data.ok ? 'ok' : 'bad';
+  if (data.ok) { state = data; currentUnit = body.id; selectUnit(body.id); }
+}
+
+/* ---------- project preferences ---------- */
+const PREFS_KINDS = { library: '器件库', footprint: '封装库', process: '工艺/板材', electrical: '电气约束', naming: '命名规范', supply: '供应链', other: '其他' };
+let projectPrefs = [];
+let prefsLoaded = { project: false, board: false, regions: false, guides: false };
+
+function renderProjectPrefs(reset) {
+  if (reset || !prefsLoaded.project) {
+    prefsLoaded.project = true;
+    projectPrefs = JSON.parse(JSON.stringify((state && state.projectPreferences) || []));
+  }
+  const rows = $('projectPrefRows'); rows.innerHTML = '';
+  projectPrefs.forEach((item, index) => {
+    const tr = document.createElement('tr');
+    const td1 = document.createElement('td');
+    const kindInput = document.createElement('input');
+    kindInput.value = item.kindLabel || PREFS_KINDS[item.kind] || item.kind || '';
+    kindInput.setAttribute('list', 'kindOptions');
+    kindInput.placeholder = '分类或自定义';
+    kindInput.oninput = () => { item.kindLabel = kindInput.value.trim(); item.kind = 'custom'; };
+    td1.appendChild(kindInput);
+    const td2 = document.createElement('td'); td2.appendChild(cellInput(item.value, (v) => { item.value = v; }));
+    const td3 = document.createElement('td'); td3.appendChild(deleteButton(() => { projectPrefs.splice(index, 1); renderProjectPrefs(); }));
+    tr.append(td1, td2, td3); rows.appendChild(tr);
+  });
+}
+
+function addProjectPref() { projectPrefs.push({ id: `pp-${Date.now()}`, kind: 'library', kindLabel: PREFS_KINDS.library, value: '' }); renderProjectPrefs(); }
+
+async function saveProjectPrefs() {
+  const data = await api('/api/project-prefs', { items: projectPrefs });
+  if (data.ok) { state = data; renderProjectPrefs(); setStatus('工程偏好已保存', 'ok'); }
+}
+
+/* ---------- pcb prefs ---------- */
+
+const BOARD_PREF_KINDS = {
+  thickness: '板厚', layers: '层数', stackup: '堆叠顺序', planes: '电源层分配',
+  copper: '铜厚/工艺', material: '板材', other: '其他板级项',
+};
+let boardPrefs = [];
+
+function renderBoardPrefs(reset) {
+  if (reset || !prefsLoaded.board) {
+    prefsLoaded.board = true;
+    boardPrefs = JSON.parse(JSON.stringify((state && state.boardPreferences) || []));
+  }
+  const rows = $('boardPrefRows');
+  rows.innerHTML = '';
+  boardPrefs.forEach((item, index) => {
+    const tr = document.createElement('tr');
+    const td1 = document.createElement('td');
+    const kindInput = document.createElement('input');
+    kindInput.value = item.kindLabel || BOARD_PREF_KINDS[item.kind] || item.kind || '';
+    kindInput.setAttribute('list', 'kindOptions');
+    kindInput.placeholder = '项目或自定义';
+    kindInput.oninput = () => { item.kindLabel = kindInput.value.trim(); item.kind = 'custom'; };
+    td1.appendChild(kindInput);
+    const td2 = document.createElement('td');
+    const input = document.createElement('input');
+    input.value = item.value || '';
+    input.placeholder = '例如 1.6mm / 4 层 / SIG-GND-PWR-SIG';
+    input.oninput = (event) => { item.value = event.target.value; };
+    td2.appendChild(input);
+    const td3 = document.createElement('td'); td3.className = 'actions';
+    td3.appendChild(iconButton('🗑', '删除', () => { boardPrefs.splice(index, 1); renderBoardPrefs(); }, true));
+    tr.append(td1, td2, td3);
+    rows.appendChild(tr);
+  });
+  if (!boardPrefs.length) rows.innerHTML = '<tr><td colspan="3" class="muted">还没有板级偏好，点「+ 添加」</td></tr>';
+}
+
+function addBoardPref() {
+  boardPrefs.push({ id: 'bp-' + Date.now(), kind: 'thickness', kindLabel: BOARD_PREF_KINDS.thickness, value: '' });
+  renderBoardPrefs();
+}
+
+async function saveBoardPrefs() {
+  const data = await api('/api/board-prefs/save', { items: boardPrefs });
+  if (!data.ok) { $('prefStatus').textContent = data.error; $('prefStatus').className = 'bad'; return; }
+  if (state) state.boardPreferences = data.boardPreferences;
+  boardPrefs = JSON.parse(JSON.stringify(data.boardPreferences || []));
+  renderBoardPrefs(true);
+  $('prefStatus').textContent = '已保存 ' + boardPrefs.length + ' 条';
+  $('prefStatus').className = 'ok';
+}
+
+function renderPrefs() {
+  const rows = $('prefRows');
+  if (!rows) return; rows.innerHTML = '';
+  (state.preferences || []).forEach((pref) => {
+    const tr = document.createElement('tr');
+    const td1 = document.createElement('td'); td1.textContent = pref.kindLabel || pref.kind;
+    const params = Object.entries(pref.params || {}).filter(([, v]) => v !== null && v !== '' && v !== 0).map(([k, v]) => `${k}=${v}`).join(' ');
+    const td2 = document.createElement('td'); td2.textContent = `${pref.name || ''} ${params}`;
+    tr.append(td1, td2); rows.appendChild(tr);
+  });
+}
+
+async function importPrefs() {
+  const data = await api('/api/prefs/import');
+  if (!data.ok) return setStatus(data.error, 'bad');
+  state = data; renderPrefs();
+  $('prefStatus').textContent = `已导入，共 ${data.count} 条`; $('prefStatus').className = 'ok';
+}
+
+/* ---------- regions & guides ---------- */
+let regions = [], guides = [];
+
+function pointsToText(points) { return (points || []).map(([x, y]) => `${x},${y}`).join('; '); }
+function textToPoints(text) {
+  return text.split(';').map((pair) => pair.trim()).filter(Boolean).map((pair) => pair.split(',').map((v) => Number(v.trim() || 0)));
+}
+
+function fillKindOptions() {
+  const list = $('kindOptions');
+  if (!list) return;
+  list.innerHTML = '';
+  const values = new Set([...Object.values(PREFS_KINDS), ...Object.values(BOARD_PREF_KINDS)]);
+  values.forEach((label) => {
+    const option = document.createElement('option');
+    option.value = label;
+    list.appendChild(option);
+  });
+}
+
+function fillCandidates() {
+  fillKindOptions();
+  const unitList = $('unitOptions');
+  if (unitList) {
+    unitList.innerHTML = '';
+    ((state && state.units) || []).forEach((unit) => {
+      const option = document.createElement('option');
+      option.value = unit.id;
+      option.label = `${unit.id} ${unit.title || ''}`;
+      unitList.appendChild(option);
+    });
+  }
+  const netList = $('netOptions');
+  if (netList) {
+    netList.innerHTML = '';
+    const nets = new Set();
+    ((board && board.pads) || []).forEach((pad) => { if (pad.net) nets.add(pad.net); });
+    ((state && state.preferences) || []).forEach((pref) => { if (pref.net) nets.add(pref.net); });
+    [...nets].sort().forEach((net) => {
+      const option = document.createElement('option');
+      option.value = net;
+      netList.appendChild(option);
+    });
+  }
+}
+
+function renderLayout(reset) {
+  fillCandidates();
+  if (reset || !prefsLoaded.regions) {
+    prefsLoaded.regions = true;
+    regions = JSON.parse(JSON.stringify((state && state.regions) || []));
+  }
+  if (reset || !prefsLoaded.guides) {
+    prefsLoaded.guides = true;
+    guides = JSON.parse(JSON.stringify((state && state.guides) || []));
+  }
+  const regionRows = $('regionRows'); regionRows.innerHTML = '';
+  regions.forEach((region, index) => {
+    const tr = document.createElement('tr');
+    const td1 = document.createElement('td');
+    const unitInput = cellInput(region.unitId, (v) => { region.unitId = v; });
+    unitInput.setAttribute('list', 'unitOptions');
+    unitInput.placeholder = '选择单元';
+    td1.appendChild(unitInput);
+    const td2 = document.createElement('td'); td2.appendChild(cellInput(pointsToText(region.polygon), (v) => { region.polygon = textToPoints(v); }));
+    const td3 = document.createElement('td'); td3.appendChild(cellInput(region.notes, (v) => { region.notes = v; }));
+    const td4 = document.createElement('td');
+    td4.className = 'actions';
+    td4.appendChild(iconButton('✎', '在板图上编辑此区域', () => startRegionDraw(index)));
+    td4.appendChild(deleteButton(() => { regions.splice(index, 1); renderLayout(); }));
+    tr.append(td1, td2, td3, td4); regionRows.appendChild(tr);
+  });
+  const guideRows = $('guideRows'); guideRows.innerHTML = '';
+  guides.forEach((guide, index) => {
+    const tr = document.createElement('tr');
+    const td1 = document.createElement('td');
+    const netInput = cellInput(guide.net, (v) => { guide.net = v; });
+    netInput.setAttribute('list', 'netOptions');
+    netInput.placeholder = '选择网络';
+    td1.appendChild(netInput);
+    const td2 = document.createElement('td'); td2.appendChild(cellInput(pointsToText(guide.points), (v) => { guide.points = textToPoints(v); }));
+    const td4 = document.createElement('td'); td4.appendChild(cellInput(guide.notes, (v) => { guide.notes = v; }));
+    const td5 = document.createElement('td');
+    td5.className = 'actions';
+    td5.appendChild(iconButton('✎', '在板图上编辑此指引', () => startGuideDraw(index)));
+    td5.appendChild(deleteButton(() => { guides.splice(index, 1); renderLayout(); }));
+    tr.append(td1, td2, td4, td5); guideRows.appendChild(tr);
+  });
+}
+
+function addRegion() { regions.push({ id: `r-${Date.now()}`, unitId: '', polygon: [], notes: '' }); renderLayout(); }
+function addGuide() { guides.push({ id: `g-${Date.now()}`, net: '', points: [], layer: 'F.Cu', notes: '' }); renderLayout(); }
+
+async function saveLayout() {
+  const data = await api('/api/layout', { regions, guides, force: true });
+  if (!data.ok) { $('layoutStatus').textContent = data.error; $('layoutStatus').className = 'bad'; return; }
+  state = data; renderLayout(true);
+  $('layoutStatus').textContent = `已保存（区域 ${regions.length}，指引 ${guides.length}）`; $('layoutStatus').className = 'ok';
+}
+
+/* ---------- prompt ---------- */
+function fillScopeUnits() {
+  const select = $('scopeUnit');
+  select.innerHTML = '';
+  (state.units || []).forEach((unit) => {
+    const option = document.createElement('option');
+    option.value = unit.id; option.textContent = `${unit.id} ${unit.title || ''}`;
+    select.appendChild(option);
+  });
+  const scope = state.scope || {};
+  if (scope.target) $('scopeTarget').value = scope.target;
+  if (scope.kind) $('scopeKind').value = scope.kind;
+  if (scope.kind === 'unit') $('scopeUnit').value = scope.unitId || select.value;
+  $('scopeText').value = scope.prompt || '';
+}
+
+function currentScope() {
+  const kind = $('scopeKind').value;
+  return {
+    target: $('scopeTarget').value,
+    kind,
+    unitId: kind === 'unit' ? $('scopeUnit').value : null,
+    prompt: $('scopeText').value.trim(),
+  };
+}
+
+let promptDoc = null, promptSaving = false, previewSeq = 0;
+const promptDirty = () => !!promptDoc && $('promptText').value !== promptDoc.original;
+function promptMessage(text, cls = 'muted') {
+  $('promptStatus').textContent = text;
+  $('promptStatus').className = cls;
+}
+function syncPromptEditor() {
+  const matches = promptDoc && promptDoc.root === state?.root && JSON.stringify(promptDoc.scope) === JSON.stringify(currentScope());
+  $('promptText').readOnly = !matches;
+  $('savePromptBtn').disabled = !matches || promptSaving || !promptDirty() || !$('promptText').value.trim();
+  if (!promptDoc) return;
+  if (!matches) return promptMessage(`当前正文属于 ${promptDoc.target}，请切回原范围保存，或重新预览`, 'warn');
+  if (promptSaving) return promptMessage('保存中…');
+  if (promptDirty()) return promptMessage($('promptText').value.trim() ? `未保存 · ${promptDoc.target}` : '正文不能为空', 'warn');
+  promptMessage(`${promptDoc.label} · ${promptDoc.target} · 可直接编辑`, 'ok');
+}
+$('promptText').addEventListener('input', () => { ++previewSeq; syncPromptEditor(); });
+for (const id of ['scopeTarget','scopeKind','scopeUnit','scopeText']) $(id).addEventListener('input', syncPromptEditor);
+$('promptText').addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); savePrompt(); }
+});
+window.addEventListener('beforeunload', e => {
+  if (promptDirty()) { e.preventDefault(); e.returnValue = ''; }
+});
+async function previewPrompt(auto = false) {
+  if (!state || promptSaving || (promptDirty() && (auto || !confirm('重新预览会放弃未保存的正文，继续吗？')))) return;
+  const seq = ++previewSeq, scope = currentScope(), root = state.root;
+  const params = new URLSearchParams({...scope, unitId: scope.unitId || ''});
+  try {
+    const data = await api('/api/prompt?' + params);
+    if (seq !== previewSeq || root !== state.root || JSON.stringify(scope) !== JSON.stringify(currentScope())) return;
+    if (!data.ok || data.root !== root || !data.version) return promptMessage(data.error || '工程或服务版本已变化，请重新加载', 'bad');
+    $('promptText').value = data.text || '';
+    promptDoc = {root, scope, target: data.target, version: data.version, original: $('promptText').value, label: data.has_ai ? '已保存版本' : '生成草稿'};
+    syncPromptEditor();
+  } catch (error) { promptMessage(`预览失败：${error.message}`, 'bad'); }
+}
+async function savePrompt() {
+  if ($('savePromptBtn').disabled || !promptDoc) return;
+  const doc = promptDoc, text = $('promptText').value;
+  ++previewSeq; promptSaving = true; syncPromptEditor();
+  let failure;
+  try {
+    const data = await api('/api/prompt/save', {scope: doc.scope, text, root: doc.root, target: doc.target, version: doc.version});
+    if (!data.ok || !data.version) failure = data.error || '保存失败，请重新预览';
+    else Object.assign(doc, {original: text, version: data.version, label: '已保存修改'});
+  } catch (error) { failure = `保存失败：${error.message}`; }
+  finally { promptSaving = false; syncPromptEditor(); if (failure) promptMessage(failure, 'bad'); }
+}
+
+async function updatePrompt() {
+  if (promptSaving || promptDirty()) return promptMessage('请先保存修改，或重新预览放弃修改', 'warn');
+  if (promptDoc && !confirm('AI 将按当前工程数据重新生成提示词，可能覆盖已保存的正文。继续吗？')) return;
+  const text = $('promptText').value;
+  const data = await api('/api/prompt/task', { scope: currentScope(), text });
+  if (!data.ok) return setStatus(data.error, 'bad');
+  $('promptStatus').textContent = `已下发任务 ${data.task}；AI 完成后写入 ${data.target}`;
+  $('promptStatus').className = 'warn';
+  await refresh();
+}
+
+/* ---------- tasks ---------- */
+function renderTasks() {
+  const rows = $('taskRows'); rows.innerHTML = '';
+  (state.tasks || []).forEach((task) => {
+    const tr = document.createElement('tr');
+    [task.id, task.type, task.unitId || '', task.state, task.attempts, task.lastError || ''].forEach((value) => {
+      const td = document.createElement('td'); td.textContent = value ?? ''; tr.appendChild(td);
+    });
+    rows.appendChild(tr);
+  });
+}
+
+async function runDrc() {
+  $('taskStatus').textContent = 'DRC 运行中…';
+  const data = await api('/api/drc');
+  $('taskStatus').textContent = data.ok ? `违规 ${data.violations} / error ${data.errors}` : data.error;
+  $('taskStatus').className = data.ok && data.errors === 0 ? 'ok' : 'bad';
+  $('taskOutput').textContent = (data.items || []).join('\n') || data.report || '';
+}
+
+async function runFlow() {
+  $('taskStatus').textContent = '七步运行中（可能 1–3 分钟）…';
+  const data = await api('/api/flow');
+  $('taskStatus').textContent = data.ok ? `七步完成，结果在 ${data.target}` : `七步失败（exit ${data.exit}）`;
+  $('taskStatus').className = data.ok ? 'ok' : 'bad';
+  $('taskOutput').textContent = (data.tail || []).join('\n');
+}
+
+loadProjects();
+let fsMode='open', fsSelected='';
+function openPicker(mode){fsMode=mode;fsSelected='';$('fsTitle').textContent=mode==='new'?'新建工作区：选择父目录并命名':'打开工程：选择包含 .kicad_pro 或 hw/hw.json 的目录';$('fsNewRow').style.display=mode==='new'?'flex':'none';$('fsModal').style.display='flex';loadFs('');}
+function closePicker(){$('fsModal').style.display='none';}
+let fsParent='';
+function goUp(){ if (fsParent) loadFs(fsParent); else loadFs(''); }
+async function loadFs(path){$('fsPath').value=path||'';const d=await api('/api/fs/list?path='+encodeURIComponent(path||''));const list=$('fsList');list.innerHTML='';fsParent=d.parent||'';if(d.path)fsSelected=d.path; if(fsParent){const up=document.createElement('div');up.textContent='⬆ ..';up.style.padding='5px 8px';up.style.cursor='pointer';up.style.opacity='0.8';up.onclick=()=>loadFs(fsParent);list.appendChild(up);}
+ (d.items||[]).forEach(it=>{const row=document.createElement('div');row.textContent=(it.project?'📁 ':'📂 ')+it.name;row.style.padding='5px 8px';row.style.cursor='pointer';row.onclick=()=>{fsSelected=it.path;if(it.dir&&!it.project)loadFs(it.path);else{if(!it.project)$('fsHint').textContent='该目录不是工程（无 .kicad_pro / hw.json）';else $('fsHint').textContent='已选择：'+it.name;}};row.ondblclick=()=>loadFs(it.path);list.appendChild(row);});$('fsHint').textContent=path?('当前：'+path):'选择驱动器';}
+async function confirmPicker(){const path=fsSelected||$('fsPath').value; if(!path)return;$('fsHint').textContent='处理中…';
+ if(fsMode==='open'){const d=await api('/api/select',{root:path}); if(!d.ok){$('fsHint').textContent=d.error;return;} state=d;renderAll();await loadProjects();const sel=$('projects');if(sel){const opt=[...sel.options].find(x=>x.value===path);if(opt)sel.value=path;}setStatus('已打开 '+d.name,'ok');closePicker();}
+ else {const name=($('fsName').value||'').trim(); const root=name?path.replace(/[\\/]+$/,'')+'\\'+name:path; const d=await api('/api/init',{root}); if(!d.ok){$('fsHint').textContent=d.error;return;} const o=await api('/api/select',{root}); if(o.ok){state=o;renderAll();} await loadProjects(); const sel=$('projects'); if(sel){const opt=[...sel.options].find(x=>x.value===root); if(opt) sel.value=root;} closePicker(); setStatus('已新建工作区 '+root,'ok');}}
+
+loadSessions();
+loadChanges();
+/* ---------------- board canvas ---------------- */
+let board = null;
+let schematicNets = {};
+let view = { scale: 1, ox: 0, oy: 0 };
+let viewLocked = false;
+const svgCache = new Map();
+let draw = null;   // {kind:'region'|'guide', index}
+let hover = null;
+
+const COLOURS = { F_Cu: '#e06c6c', B_Cu: '#5aa9e6', F_Silk: '#e8e8e8', B_Silk: '#8ab6f0' };
+
+function resetView() {
+  viewLocked = false;
+  renderBoard();
+}
+
+async function loadSchematicNets() {
+  try {
+    const data = await api('/api/netlist');
+    if (data.ok) schematicNets = data.nets || {};
+  } catch (error) { /* ignore */ }
+}
+
+async function showNetCheck() {
+  try {
+    const data = await api('/api/netcheck');
+    if (data.ok && data.mismatchCount > 0) {
+      setStatus(`注意：${data.mismatchCount} 个引脚 PCB 网络与原理图不一致（按约定以原理图为准，请在 KiCad 里从原理图更新 PCB）`, 'warn');
+    }
+  } catch (error) { /* ignore */ }
+}
+
+async function loadBoard() {
+  try { if (typeof svgCache !== 'undefined') svgCache.clear(); } catch (error) { /* ignore */ }
+  if (!Object.keys(schematicNets).length) await loadSchematicNets();
+  $('boardInfo').textContent = '加载板图…';
+  const data = await api('/api/board');
+  showNetCheck();
+  if (!data.ok) {
+    $('boardInfo').textContent = data.error === '没有 .kicad_pcb'
+      ? '这个工作区还没有 PCB 文件（.kicad_pcb）：在 KiCad 里新建/保存一次板子后再刷新'
+      : (data.error || '加载失败');
+    const svg = $('boardSvg'); if (svg) svg.innerHTML = '';
+    board = null;
+    return;
+  }
+  board = data;
+  buildInnerLayers();
+  $('boardInfo').textContent = `${data.file}｜${data.source === 'ipc' ? 'KiCad 实时' : '文件解析'}｜走线 ${data.tracks.length} · 焊盘 ${data.pads.length} · 丝印 ${(data.silk || []).length}`;
+  fitBoard();
+  renderBoard();
+}
+
+function fitBoard() {
+  const svg = $('boardSvg');
+  if (!board || !svg) return;
+  const rect = svg.getBoundingClientRect();
+  const [x0, y0, x1, y1] = board.bounds;
+  const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
+  view.scale = Math.min(rect.width / (w + 10), rect.height / (h + 10));
+  view.ox = (rect.width - w * view.scale) / 2 - x0 * view.scale;
+  view.oy = (rect.height - h * view.scale) / 2 - y0 * view.scale;
+}
+
+function toScreen(x, y) { return [x * view.scale + view.ox, y * view.scale + view.oy]; }
+function toBoard(px, py) { return [(px - view.ox) / view.scale, (py - view.oy) / view.scale]; }
+
+
+function buildInnerLayers() {
+  const box = $('innerLayerBoxes');
+  if (!box) return;
+  box.innerHTML = '';
+  (board.layers || []).filter((name) => name.indexOf('In') === 0).forEach((name) => {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = name;
+    input.checked = false;
+    input.onchange = () => renderBoard();
+    label.appendChild(input);
+    label.appendChild(document.createTextNode(' ' + name));
+    box.appendChild(label);
+  });
+}
+
+async function renderBoard() {
+  const svg = $('boardSvg');
+  if (!board || !svg) return;
+  const keptBox = viewLocked ? svg.getAttribute('viewBox') : null;
+  const showTop = $('cbTop').checked, showBottom = $('cbBottom').checked;
+  const layers = ['Edge.Cuts'];
+  if (showTop) layers.push('F.Cu', 'F.Silkscreen');
+  if (showBottom) layers.push('B.Cu', 'B.Silkscreen');
+  document.querySelectorAll('#innerLayerBoxes input:checked').forEach((box) => layers.push(box.value));
+
+  let usedEda = false;
+  try {
+    $('boardInfo').textContent = 'KiCad 渲染中…（首次约 3-6 秒）';
+  const cacheKey = layers.join(',') + '|' + pendingPreview + '|' + ($('cbZones').checked ? 1 : 0);
+    let data = svgCache.get(cacheKey);
+    if (!data) { data = await api('/api/render?layers=' + encodeURIComponent(layers.join(',')) + '&preview=' + encodeURIComponent(pendingPreview) + '&pour=' + ($('cbZones').checked ? 1 : 0) + '&t=' + Date.now()); if (data.ok) svgCache.set(cacheKey, data); }
+    if (!data.ok) {
+      $('boardInfo').textContent = data.error === '没有 .kicad_pcb'
+        ? '这个工作区还没有 PCB 文件（.kicad_pcb）'
+        : (data.error || '渲染失败');
+    }
+    if (data.ok && data.svg) {
+      const inner = data.svg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>[\s\S]*$/, '');
+      const viewBox = (data.svg.match(/viewBox="([^"]+)"/) || [])[1] || '';
+      svg.innerHTML = inner;
+      const nextBox = keptBox || viewBox;
+      if (nextBox) svg.setAttribute('viewBox', nextBox);
+      svg.removeAttribute('width');
+      svg.removeAttribute('height');
+      usedEda = true;
+      $('boardInfo').textContent = data.empty
+        ? '板子上没有任何元素（空 .kicad_pcb）：先在 KiCad 里放元件/画板框'
+        : `KiCad 渲染｜EDA ${data.eda}｜${layers.length} 层`;
+    }
+  } catch (error) {
+    showError('板图渲染：' + error.message);
+  }
+
+  if (!usedEda) {
+    drawBoardFallback(svg);
+  }
+
+  const [x0, y0, x1, y1] = board.bounds;
+  const toSvg = (x, y) => [x - x0, y - y0];
+  const ns = 'http://www.w3.org/2000/svg';
+  const layer = document.createElementNS(ns, 'g');
+  layer.setAttribute('id', 'hwfOverlay');
+
+  if ($('cbRegions').checked) {
+    (regions || []).forEach((region, index) => {
+      const pts = region.polygon || [];
+      if (!pts.length) return;
+      const active = draw && draw.kind === 'region' && draw.index === index;
+      const screen = pts.map((pt) => toSvg(pt[0], pt[1]));
+      const d = screen.map((pt, i) => `${i ? 'L' : 'M'}${pt[0]},${pt[1]}`).join(' ') + (screen.length > 2 ? ' Z' : '');
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', d);
+      path.setAttribute('fill', active ? 'rgba(255,209,102,0.10)' : 'none');
+      path.setAttribute('stroke', active ? '#ffd166' : '#e07a5f');
+      path.setAttribute('stroke-width', active ? '0.8' : '0.5');
+      path.setAttribute('stroke-dasharray', active ? '' : '1.5 1');
+      layer.appendChild(path);
+      screen.forEach((pt) => {
+        const dot = document.createElementNS(ns, 'circle');
+        dot.setAttribute('cx', pt[0]); dot.setAttribute('cy', pt[1]);
+        dot.setAttribute('r', '0.45'); dot.setAttribute('fill', active ? '#ffd166' : '#e07a5f');
+        layer.appendChild(dot);
+      });
+    });
+  }
+
+  (guides || []).forEach((guide, index) => {
+    const pts = guide.points || [];
+    if (!pts.length) return;
+    const active = draw && draw.kind === 'guide' && draw.index === index;
+    const screen = pts.map((pt) => toSvg(pt[0], pt[1]));
+    const d = screen.map((pt, i) => `${i ? 'L' : 'M'}${pt[0]},${pt[1]}`).join(' ');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', active ? '#7ee2a8' : '#4caf7d');
+    path.setAttribute('stroke-width', active ? '0.8' : '0.5');
+    layer.appendChild(path);
+  });
+
+  if (changeDiff && changeDiff.kind === 'zone' && (changeDiff.items || []).length >= 3) {
+    const pts = changeDiff.items.map((item) => [item.x1 - x0, item.y1 - y0]);
+    const d = pts.map((pt, i) => (i ? 'L' : 'M') + pt[0] + ',' + pt[1]).join(' ') + ' Z';
+    const poly = document.createElementNS(ns, 'path');
+    poly.setAttribute('d', d);
+    poly.setAttribute('fill', 'rgba(255,209,102,0.22)');
+    poly.setAttribute('stroke', '#ffd166');
+    poly.setAttribute('stroke-width', '0.8');
+    layer.appendChild(poly);
+  }
+  if (changeDiff && (changeDiff.vias || []).length) {
+    changeDiff.vias.forEach((via) => {
+      const circle = document.createElementNS(ns, 'circle');
+      circle.setAttribute('cx', via.x - x0);
+      circle.setAttribute('cy', via.y - y0);
+      circle.setAttribute('r', String(Math.max(0.6, (via.diameter || 0.6) / 2 * 1.6)));
+      circle.setAttribute('fill', 'rgba(255,45,149,0.55)');
+      circle.setAttribute('stroke', '#ff2d95');
+      circle.setAttribute('stroke-width', '0.35');
+      layer.appendChild(circle);
+    });
+  }
+  if (changeDiff && (changeDiff.items || []).length) {
+    changeDiff.items.forEach((item) => {
+      const x1h = item.x1 - x0, y1h = item.y1 - y0, x2h = item.x2 - x0, y2h = item.y2 - y0;
+      const halo = document.createElementNS(ns, 'line');
+      halo.setAttribute('x1', x1h); halo.setAttribute('y1', y1h);
+      halo.setAttribute('x2', x2h); halo.setAttribute('y2', y2h);
+      halo.setAttribute('stroke', 'rgba(255,60,120,0.35)');
+      halo.setAttribute('stroke-width', String(Math.max(0.8, (item.width || 0.4) * 2.2)));
+      halo.setAttribute('stroke-linecap', 'round');
+      layer.appendChild(halo);
+      const line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', x1h); line.setAttribute('y1', y1h);
+      line.setAttribute('x2', x2h); line.setAttribute('y2', y2h);
+      line.setAttribute('stroke', '#ff2d95');
+      line.setAttribute('stroke-width', String(Math.max(0.45, (item.width || 0.4) * 1.4)));
+      line.setAttribute('stroke-linecap', 'round');
+      layer.appendChild(line);
+    });
+  }
+  svg.appendChild(layer);
+}
+
+function drawBoardFallback(svg) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs) => { const node = document.createElementNS(ns, tag); Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v)); return node; };
+  svg.innerHTML = '';
+  const [x0, y0, x1, y1] = board.bounds;
+  svg.setAttribute('viewBox', `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
+  svg.appendChild(el('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: '#0f1216', stroke: '#e6e678', 'stroke-width': 0.3 }));
+  (board.pads || []).forEach((padItem) => {
+    const fill = padItem.side === 'F' ? '#d2af5a' : padItem.side === 'B' ? '#6eaaf0' : '#96c88c';
+    const shape = String(padItem.shape || '').toUpperCase();
+    if (shape.includes('RECT') || shape.includes('OVAL')) {
+      svg.appendChild(el('rect', { x: padItem.x - (padItem.w || 0.8) / 2, y: padItem.y - (padItem.h || 0.8) / 2,
+        width: padItem.w || 0.8, height: padItem.h || 0.8, fill }));
+    } else {
+      svg.appendChild(el('circle', { cx: padItem.x, cy: padItem.y, r: Math.max(padItem.w || 0.8, padItem.h || 0.8) / 2, fill }));
+    }
+  });
+}
+
+
+function viewBoxNumbers(svg) {
+  const box = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+  return box.length === 4 && box.every((v) => Number.isFinite(v)) ? box : null;
+}
+
+function svgPoint(event) {
+  const svg = $('boardSvg');
+  const point = svg.createSVGPoint();
+  point.x = event.clientX; point.y = event.clientY;
+  const local = point.matrixTransform(svg.getScreenCTM().inverse());
+  const [x0, y0] = (board && board.bounds) || [0, 0];
+  return [local.x + x0, local.y + y0];
+}
+
+$('boardSvg')?.addEventListener('click', (event) => {
+  if (!draw) return;
+  const [bx, by] = svgPoint(event);
+  const point = [Number(bx.toFixed(2)), Number(by.toFixed(2))];
+  const item = draw.kind === 'region' ? regions[draw.index] : guides[draw.index];
+  if (draw.kind === 'region') {
+    item.polygon = item.polygon || [];
+    item.polygon.push(point);
+  } else {
+    item.points = item.points || [];
+    item.points.push(point);
+  }
+  renderLayout();
+  renderBoard();
+});
+
+$('boardSvg')?.addEventListener('contextmenu', (event) => {
+  if (!draw) return;
+  event.preventDefault();
+  finishDraw();
+});
+
+$('boardSvg')?.addEventListener('mousemove', (event) => {
+  if (!draw) return;
+  hover = svgPoint(event);
+  const svgEl = $('boardSvg');
+  const line = svgEl && svgEl.querySelector('#hwfPreviewLine');
+  if (!line) return;
+  const [bx, by] = (board && board.bounds) || [0, 0];
+  const item = draw.kind === 'region' ? regions[draw.index] : guides[draw.index];
+  const pts = (draw.kind === 'region' ? item.polygon : item.points) || [];
+  if (!pts.length) return;
+  const last = pts[pts.length - 1];
+  line.setAttribute('x1', last[0] - bx); line.setAttribute('y1', last[1] - by);
+  line.setAttribute('x2', hover[0] - bx); line.setAttribute('y2', hover[1] - by);
+  line.setAttribute('visibility', 'visible');
+});
+
+$('boardSvg')?.addEventListener('wheel', (event) => {
+  const svg = $('boardSvg');
+  const box = viewBoxNumbers(svg);
+  if (!box) return;
+  event.preventDefault();
+  const rect = svg.getBoundingClientRect();
+  const [vx, vy, vw, vh] = box;
+  const mx = (event.clientX - rect.left) / rect.width * vw + vx;
+  const my = (event.clientY - rect.top) / rect.height * vh + vy;
+  const factor = event.deltaY < 0 ? 0.85 : 1.18;
+  const nw = vw * factor, nh = vh * factor;
+  viewLocked = true;
+  svg.setAttribute('viewBox', `${mx - (mx - vx) * factor} ${my - (my - vy) * factor} ${nw} ${nh}`);
+}, { passive: false });
+
+let panning = null;
+$('boardSvg')?.addEventListener('mousedown', (event) => {
+  if (draw || event.button !== 0) return;
+  const svg = $('boardSvg');
+  const box = viewBoxNumbers(svg);
+  if (!box) return;
+  panning = { x: event.clientX, y: event.clientY, box, width: svg.getBoundingClientRect().width };
+});
+window.addEventListener('mousemove', (event) => {
+  if (!panning) return;
+  const svg = $('boardSvg');
+  const dx = (event.clientX - panning.x) * panning.box[2] / Math.max(1, panning.width);
+  const dy = (event.clientY - panning.y) * panning.box[3] / Math.max(1, panning.width);
+  viewLocked = true;
+  svg.setAttribute('viewBox', `${panning.box[0] - dx} ${panning.box[1] - dy} ${panning.box[2]} ${panning.box[3]}`);
+});
+window.addEventListener('mouseup', () => { panning = null; });
+
+document.querySelectorAll('#cbTop,#cbBottom,#cbZones,#cbRegions').forEach((box) => box.addEventListener('change', renderBoard));
+
+function startRegionDraw(index) {
+  draw = { kind: 'region', index };
+  regions[index].polygon = [];
+  $('finishDraw').style.display = 'inline-block';
+  $('finishDraw').textContent = '完成区域绘制（右键也可）';
+  renderLayout();
+  renderBoard();
+}
+
+function startGuideDraw(index) {
+  draw = { kind: 'guide', index };
+  guides[index].points = [];
+  $('finishDraw').style.display = 'inline-block';
+  $('finishDraw').textContent = '完成指引绘制（右键也可）';
+  renderLayout();
+  renderBoard();
+}
+
+async function finishDraw() {
+  if (!draw) return;
+  const item = draw.kind === 'region' ? regions[draw.index] : guides[draw.index];
+  const count = (draw.kind === 'region' ? item.polygon : item.points || []).length;
+  draw = null;
+  hover = null;
+  $('finishDraw').style.display = 'none';
+  if (count < 2) { renderBoard(); return; }
+  await saveLayout();
+  renderBoard();
+}
+
+async function finishRegionDraw() { await finishDraw(); }
+
+/* ---------------- node picker ---------------- */
+function openNodePicker(kind, index) {
+  try {
+    if (!unitDraft || !unitDraft[kind] || !unitDraft[kind][index]) {
+      alert('请先在左侧选择一个单元，并确保该行存在');
+      return;
+    }
+    if (!board) {
+      alert('板图还没加载好：稍等一秒再点，或到「区域与指引」页点刷新板图');
+      loadBoard();
+      return;
+    }
+  const rows = unitDraft[kind];
+  const row = rows[index];
+  picker = { kind, index, nodes: [...(row.nodes || [])] };
+  $('nodePickerTitle').textContent = `选择节点：${row.net || row.name || '（未命名）'}`;
+  $('nodePickerModal').style.display = 'flex';
+    renderNodePath();
+    loadSchematic(currentUnit || '');
+  } catch (error) {
+    showError('选节点：' + error.message);
+  }
+}
+
+
+
+function openSchematicPreview() {
+  if (!currentUnit) { setStatus('请先选择单元', 'bad'); return; }
+  picker = { kind: 'preview', index: 0, nodes: [] };
+  $('nodePickerTitle').textContent = `原理图预览：${currentUnit}`;
+  $('nodePickerModal').style.display = 'flex';
+  renderNodePath();
+  loadSchematic(currentUnit || '');
+}
+
+function openPowerPicker(index) {
+  try {
+    const row = unitDraft.powerPins[index];
+    if (!row) return;
+    picker = { kind: 'powerPins', index, nodes: row.ref && row.pin ? [`${row.ref}.${row.pin}`] : [] };
+    $('nodePickerTitle').textContent = `选择电源脚：${row.ref || ''}${row.pin ? '.' + row.pin : ''}${row.net ? ' → ' + row.net : ''}`;
+    $('nodePickerModal').style.display = 'flex';
+    renderNodePath();
+    loadSchematic(currentUnit || '');
+  } catch (error) {
+    showError('电源脚选点：' + error.message);
+  }
+}
+
+function closeNodePicker() { picker = null; $('nodePickerModal').style.display = 'none'; }
+
+function padLabel(padItem) {
+  const key = `${padItem.ref}.${padItem.number}`;
+  const net = schematicNets[key] || padItem.net || '（无网络）';
+  return `${padItem.ref || '?'}.${padItem.number || '?'}  [${net}]`;
+}
+
+function renderNodeCandidates() { /* 左侧列表已移除：直接在原理图上点选 */ }
+
+function addCheckedNodes() { /* 已移除按钮 */ }
+
+function renderNodePath() {
+  const box = $('nodePath');
+  box.innerHTML = '';
+  picker.nodes.forEach((node, index) => {
+    const row = document.createElement('div');
+    row.style.display = 'flex';
+    row.style.gap = '4px';
+    row.style.alignItems = 'center';
+    row.style.padding = '2px 0';
+    const label = document.createElement('span');
+    label.textContent = `${index + 1}. ${node}`;
+    label.style.flex = '1';
+    const up = document.createElement('button'); up.textContent = '↑';
+    up.onclick = () => { if (index > 0) { [picker.nodes[index - 1], picker.nodes[index]] = [picker.nodes[index], picker.nodes[index - 1]]; renderNodePath(); } };
+    const down = document.createElement('button'); down.textContent = '↓';
+    down.onclick = () => { if (index < picker.nodes.length - 1) { [picker.nodes[index + 1], picker.nodes[index]] = [picker.nodes[index], picker.nodes[index + 1]]; renderNodePath(); } };
+    const del = document.createElement('button'); del.textContent = '×'; del.className = 'danger';
+    del.onclick = () => { picker.nodes.splice(index, 1); renderNodePath(); };
+    row.append(label, up, down, del);
+    box.appendChild(row);
+  });
+  if (!picker.nodes.length) box.textContent = '（空）';
+}
+
+function applyNodePicker() {
+  if (!picker) return;
+  if (picker.kind === 'preview') { closeNodePicker(); return; }
+  if (picker.kind === 'powerPins') {
+    const row = unitDraft.powerPins[picker.index];
+    if (!row) { closeNodePicker(); return; }
+    const key = picker.nodes[picker.nodes.length - 1] || '';
+    const [ref, pin] = key.split('.');
+    row.ref = ref || '';
+    row.pin = pin || '';
+    const pad = (board && board.pads || []).find((item) => `${item.ref}.${item.number}` === key);
+    row.net = schematicNets[key] || (pad && pad.net) || row.net || '';
+    closeNodePicker();
+    renderUnitRows();
+    return;
+  }
+  const row = unitDraft[picker.kind][picker.index];
+  row.nodes = [...picker.nodes];
+  row.path = row.nodes.join(' → ');
+  // 选中节点后自动补网络名：所有节点同网且当前为空时填入
+  try {
+    const nets = row.nodes.map((node) => {
+      const hit = (board.pads || []).find((pad) => `${pad.ref}.${pad.number}` === node);
+      return schematicNets[node] || (hit && hit.net ? hit.net : '');
+    }).filter(Boolean);
+    const unique = [...new Set(nets)];
+    if (!row.net && unique.length === 1) row.net = unique[0];
+  } catch (error) { /* ignore */ }
+  closeNodePicker();
+  renderUnitRows();
+}
+
+loadProjects();
+loadBoard();
+
+async function autoPreview() {
+  const id = new URLSearchParams(location.search).get('preview')
+  if (!id) return
+  for (let i = 0; i < 40 && !board; i++) await new Promise((r) => setTimeout(r, 100))
+  if (board) { pendingPreview = id; await renderBoard() }
+}
+
+autoPreview()
+
+async function runSelfTest() {
+  const mode = new URLSearchParams(location.search).get('selftest')
+  if (!mode) return
+  const ready = () => new Promise((resolve) => setTimeout(resolve, 60))
+  if (mode === 'picker' || mode === 'draw') {
+    for (let i = 0; i < 50 && !state; i++) await new Promise((resolve) => setTimeout(resolve, 100))
+    for (let i = 0; i < 50 && !board; i++) await new Promise((resolve) => setTimeout(resolve, 100))
+    const unit = (state.units || []).find((u) => (u.criticalSignals || []).length) || (state.units || [])[0]
+    if (unit) {
+      selectUnit(unit.id)
+      await ready()
+    }
+    if (!board) { await loadBoard(); for (let i = 0; i < 50 && !board; i++) await new Promise((resolve) => setTimeout(resolve, 100)) }
+  }
+  if (mode === 'picker') openNodePicker('criticalSignals', 0)
+  if (mode === 'draw') {
+    if (!(regions || []).length) addRegion()
+    startRegionDraw(0)
+    await ready()
+    const svg = $('boardSvg')
+    if (svg && board) {
+      const [x0, y0] = board.bounds
+      const cx = x0 + 10, cy = y0 + 10
+      regions[0].polygon = [[cx, cy], [cx + 8, cy], [cx + 8, cy + 6], [cx, cy + 6]]
+      renderLayout(); renderBoard()
+    }
+  }
+}
+runSelfTest()
+
+let changes = [];
+
+async function loadChanges() {
+  const data = await api('/api/change/list');
+  changes = data.changes || [];
+  renderChanges();
+}
+
+function renderChanges() {
+  const rows = $('changeRows');
+  rows.innerHTML = '';
+  changes.forEach((change) => {
+    const tr = document.createElement('tr');
+    const td1 = document.createElement('td'); td1.textContent = change.id;
+    const td2 = document.createElement('td'); td2.textContent = change.state;
+    td2.className = change.state === 'applied' ? 'ok' : change.state === 'discarded' ? 'muted' : 'warn';
+    const td3 = document.createElement('td'); td3.textContent = change.note || '';
+    const td4 = document.createElement('td'); td4.className = 'actions';
+    if (change.state === 'requested' || change.state === 'ready') {
+      td4.appendChild(iconButton('👁', '渲染预览', () => previewChange(change.id)));
+      td4.appendChild(iconButton('✓', '确认更改（写回正式板，先备份）', () => finishChange(change.id, true)));
+      td4.appendChild(iconButton('✕', '放弃更改', () => finishChange(change.id, false)));
+    }
+    tr.append(td1, td2, td3, td4);
+    rows.appendChild(tr);
+  });
+  if (!changes.length) { $('changeRows').innerHTML = '<tr><td colspan="4" class="muted">暂无变更单</td></tr>'; }
+}
+
+async function startChange() {
+  const data = await api('/api/change/start', {
+    note: $('changeNote').value.trim(),
+    scope: currentScope(),
+  });
+  if (!data.ok) return setStatus(data.error, 'bad');
+  $('changeNote').value = '';
+  setStatus('变更单已创建：' + data.change.id + '（预览板已生成）', 'ok');
+  await loadChanges();
+  previewChange(data.change.id);
+}
+
+
+function normalizeChangeDiff(diff) {
+  if (!diff) return null;
+  const out = { raw: diff };
+  if (Array.isArray(diff.items)) {
+    out.items = diff.items;
+    out.kind = diff.kind || '';
+    out.changedSegments = diff.changedSegments || diff.items.length;
+    out.drc = diff.drc || {};
+    return out;
+  }
+  // 新格式 hwforge/change-diff@1: added[] 同时含走线（start/end）与过孔（at）
+  const lines = [], vias = [];
+  (diff.added || []).forEach((entry) => {
+    if (Array.isArray(entry.start) && Array.isArray(entry.end)) {
+      lines.push({
+        x1: entry.start[0], y1: entry.start[1], x2: entry.end[0], y2: entry.end[1],
+        width: entry.width || 0.25, net: entry.net || '', layer: entry.layer || '',
+      });
+    } else if (Array.isArray(entry.at)) {
+      vias.push({ x: entry.at[0], y: entry.at[1], diameter: entry.diameter || 0.6, net: entry.net || '' });
+    }
+  });
+  out.items = lines;
+  out.vias = vias;
+  out.kind = 'route';
+  out.changedSegments = lines.length + vias.length;
+  const drc = diff.drc || {};
+  const after = drc.after || {};
+  out.drc = {
+    summary: `violations=${after.violations ?? '-'} errors=${after.errors ?? '-'} unconnected=${after.unconnected ?? '-'}`,
+    gate: drc.gate || '',
+    before: drc.before || {},
+    after,
+  };
+  return out;
+}
+
+
+function focusChangeView() {
+  const svg = $('boardSvg');
+  if (!svg || !board || !changeDiff) return;
+  const [x0, y0] = board.bounds;
+  const xs = [], ys = [];
+  (changeDiff.items || []).forEach((item) => {
+    [item.x1 - x0, item.x2 - x0].forEach((v) => xs.push(v));
+    [item.y1 - y0, item.y2 - y0].forEach((v) => ys.push(v));
+  });
+  (changeDiff.vias || []).forEach((via) => { xs.push(via.x - x0); ys.push(via.y - y0); });
+  if (!xs.length) return;
+  const pad = 14;
+  const minX = Math.min(...xs) - pad, maxX = Math.max(...xs) + pad;
+  const minY = Math.min(...ys) - pad, maxY = Math.max(...ys) + pad;
+  const w = Math.max(30, maxX - minX), h = Math.max(30, maxY - minY);
+  viewLocked = true;
+  svg.setAttribute('viewBox', `${minX} ${minY} ${w} ${h}`);
+}
+
+async function previewChange(id) {
+  latestMode = true;
+  latestChangeId = id;
+  syncLatestUI();
+  document.querySelector('nav button[data-tab="layout"]').click();
+  const data = await api('/api/change/list');
+  changes = data.changes || [];
+  pendingPreview = id;
+  changeDiff = null;
+  const diffData = await api('/api/change/diff?id=' + encodeURIComponent(id));
+  if (diffData.ok) changeDiff = normalizeChangeDiff(diffData.diff);
+  await renderBoard();
+  focusChangeView();
+  const count = changeDiff ? (changeDiff.changedSegments || (changeDiff.items || []).length || 0) : 0;
+  const drc = changeDiff && changeDiff.drc ? (changeDiff.drc.summary || changeDiff.drc.gate || '-') : '-';
+  setStatus(`变更 ${id}：改动 ${count} 处｜DRC ${drc}`, count ? 'warn' : 'muted');
+}
+
+let latestMode = false;
+let latestChangeId = '';
+
+function syncLatestUI() {
+  const btn = $('btnLatest');
+  const accept = $('btnAcceptLatest');
+  const reject = $('btnRejectLatest');
+  if (btn) {
+    btn.textContent = latestMode ? '↩ 返回当前板' : '最新更改';
+    btn.style.background = latestMode ? '#2f6f9f' : '';
+    btn.style.borderColor = latestMode ? '#4f9fd8' : '';
+  }
+  if (accept) accept.style.display = latestMode ? 'inline-flex' : 'none';
+  if (reject) reject.style.display = latestMode ? 'inline-flex' : 'none';
+}
+
+async function toggleLatestChange() {
+  if (latestMode) {
+    latestMode = false;
+    latestChangeId = '';
+    pendingPreview = '';
+    changeDiff = null;
+    viewLocked = false;
+    syncLatestUI();
+    await renderBoard();
+    setStatus('已切回当前板', 'muted');
+    return;
+  }
+  await showLatestChange();
+}
+
+async function showLatestChange() {
+  const data = await api('/api/change/list');
+  changes = data.changes || [];
+  const candidates = changes.filter((c) => ['ready', 'requested', 'applied', 'failed'].includes(c.state));
+  if (!candidates.length) {
+    pendingPreview = '';
+    changeDiff = null;
+    latestMode = false;
+    syncLatestUI();
+    setStatus('暂无变更单，显示当前板', 'muted');
+    await renderBoard();
+    return;
+  }
+  const latest = candidates[candidates.length - 1];
+  latestMode = true;
+  latestChangeId = latest.id;
+  await previewChange(latest.id);
+  syncLatestUI();
+}
+
+async function latestDecision(accept) {
+  if (!latestChangeId) return;
+  const id = latestChangeId;
+  await finishChange(id, accept);
+  latestMode = false;
+  latestChangeId = '';
+  pendingPreview = '';
+  changeDiff = null;
+  viewLocked = false;
+  syncLatestUI();
+  await renderBoard();
+  setStatus((accept ? '已接收并写回正式板：' : '已拒绝并丢弃：') + id, accept ? 'ok' : 'muted');
+}
+
+let changeDiff = null;
+let pendingPreview = new URLSearchParams(location.search).get('preview') || '';
+
+async function finishChange(id, accept) {
+  const data = await api('/api/change/' + (accept ? 'confirm' : 'discard'), { id });
+  if (!data.ok) return setStatus(data.error, 'bad');
+  setStatus((accept ? '已接收并写回正式板：' : '已拒绝并丢弃：') + id, accept ? 'ok' : 'muted');
+  await loadChanges();
+  // 正式板内容已变：清掉前端渲染缓存，重读板与状态，再画当前板
+  try { if (typeof svgCache !== 'undefined') svgCache.clear(); } catch (error) { /* ignore */ }
+  changeDiff = null;
+  pendingPreview = '';
+  latestMode = false;
+  latestChangeId = '';
+  try { if (typeof syncLatestUI === 'function') syncLatestUI(); } catch (error) { /* ignore */ }
+  await refresh();
+  await loadBoard();
+  if (typeof renderBoard === 'function' && board) await renderBoard();
+}
+
+loadChanges();
+
+async function loadSessions() {
+  const data = await api('/api/sessions');
+  const select = $('bindSession');
+  if (!select) return;
+  select.innerHTML = '';
+  (data.sessions || []).forEach((session) => {
+    const option = document.createElement('option');
+    option.value = session.id;
+    option.textContent = `${session.title || session.id} · ${session.id.slice(-6)}`;
+    if (data.binding && data.binding.sessionId === session.id) option.selected = true;
+    select.appendChild(option);
+  });
+  if (data.binding && data.binding.sessionId) setStatus('当前认领会话：' + data.binding.sessionId.slice(-8), 'ok');
+}
+
+async function applyBinding() {
+  const sessionId = $('bindSession').value;
+  if (!sessionId) return;
+  const data = await api('/api/bind', { sessionId });
+  setStatus(data.ok ? '已切换到 ' + sessionId.slice(-8) : data.error, data.ok ? 'ok' : 'bad');
+}
+
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    const svg = $('boardSvg');
+    if (!svg || !board) return;  // viewBox 自适应，无需重渲染
+  }, 200);
+});
+
+async function discoverUnits() {
+  const data = await api('/api/units/discover');
+  if (!data.ok) { $('discoverHint').textContent = data.error; return; }
+  const list = data.candidates || [];
+  if (!list.length) { $('discoverHint').textContent = '没有找到分图文件'; return; }
+  $('discoverHint').textContent = `发现 ${list.length} 个：` + list.map(u => u.title + (u.exists ? '(已存在)' : '')).join('、');
+  if (!confirm('将创建/更新以下单元：\n' + list.map(u => `${u.title}  (${u.sheet})`).join('\n') + '\n\n继续？')) return;
+  const res = await api('/api/units/apply', { units: list });
+  if (!res.ok) { $('discoverHint').textContent = res.error || '应用失败'; return; }
+  state = res; renderAll();
+  $('discoverHint').textContent = `已应用 ${list.length} 个单元`;
+}
+
+let lastSignature = null;
+async function pollStatus() {
+  try {
+    const data = await api('/api/status');
+    if (!data.ok) return;
+    const badge = $('agentBusy');
+    const busy = (data.busy || 0) > 0 || (data.pendingChanges || 0) > 0;
+    if (badge) {
+      badge.style.display = busy ? 'inline-flex' : 'none';
+      const text = $('agentBusyText');
+      if (text && busy) {
+        const labels = (data.tasks || []).map((t) => `${t.type}${t.unitId ? '·' + t.unitId : ''}`).join('、');
+        text.textContent = `智能体工作中${labels ? '：' + labels : ''}`;
+      }
+    }
+    const signature = data.signature || '';
+    const changed = lastSignature !== null && signature !== lastSignature;
+    lastSignature = signature;
+    if (changed && !busy) {
+      try { if (typeof svgCache !== 'undefined') svgCache.clear(); } catch (error) { /* ignore */ }
+      await refresh();
+      await loadChanges();
+      const navTarget = data.nav || '';
+      if (navTarget === 'prompt') {
+        document.querySelector('nav button[data-tab="prompt"]')?.click();
+        if (typeof previewPrompt === 'function') { try { await previewPrompt(true); } catch (error) { /* ignore */ } }
+      } else if (navTarget === 'units') {
+        document.querySelector('nav button[data-tab="units"]')?.click();
+        if (typeof openSchematicPreview === 'function' && currentUnit) { /* 留在此页 */ }
+      } else {
+        document.querySelector('nav button[data-tab="layout"]')?.click();
+        if (typeof showLatestChange === 'function') { await showLatestChange(); }
+      }
+      const c = data.counts || {};
+      setStatus(`智能体已完成（done ${c.done || 0} / failed ${c.failed || 0}），界面已刷新`, 'ok');
+    }
+  } catch (error) { /* 忽略轮询错误 */ }
+}
+syncLatestUI();
+setInterval(pollStatus, 2000);
+pollStatus();
+
+async function createAgent() {
+  const data = await api('/api/agent/create', {});
+  if (!data.ok) return setStatus(data.error, 'bad');
+  try { await navigator.clipboard.writeText(data.bootstrap); } catch (error) { /* 忽略剪贴板失败 */ }
+  setStatus('已安装 soul：' + data.soul + '（引导词已复制，粘贴到新会话即可）', 'ok');
+  const ok = confirm('soul 已写入工程 hw/agents/hwf-agent.md\n引导词已复制到剪贴板。\n\n现在打开新会话并粘贴引导词吗？点“确定”打开新会话窗口。');
+  if (ok) window.open('about:blank', '_blank');
+}
+
+
+function buildStartPrompt() {
+  const root = (state && state.root) ? state.root : '当前工程';
+  return `你是一个 KiCad 10 硬件自动设计智能体。
+
+请使用 HWF 工作流，对工程
+${root}
+进行独立自动布局布线能力测试。测试只在独立副本里进行，不要改动正式工程与已有变更单。
+
+要求：
+
+1. 不参考历史对话，不照抄已有目标走线。
+2. 读取工程规则、PCB、原理图及所有 HWF 标注。
+3. 首先理解电路功能，建立网络优先级清单。
+4. 关键信号必须优先预留，普通信号主动让路。
+5. 在开始实际布线前完成全局通道及换层规划。
+6. 默认禁止内层走信号。
+7. 检查去耦、反馈、开尔文、差分、功率回流及散热。
+8. 在独立副本中运行预规划算法。
+9. 比较原始方案与新方案的线长、过孔、折点、
+   关键网络质量、参考面连续性和 DRC。
+10. 不修改正式 PCB，不覆盖现有变更单。
+11. 无法满足的要求明确说明原因，不得降低约束，
+    不得用零飞线代替工程质量验收。
+
+先输出分析与规划结果，再决定是否生成变更预览。`;
+}
+
+async function copyStartPrompt() {
+  const text = buildStartPrompt();
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch (error) { /* iframe 可能禁止 Clipboard API */ }
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch (error) { ok = false; }
+  }
+  if (ok) {
+    setStatus('开始提示词已复制，直接粘贴到会话即可', 'ok');
+    return true;
+  }
+  // 退回：显示可手动 Ctrl+C 的文本框
+  let modal = $('agentPromptFallback');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'agentPromptFallback';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:130;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center';
+    modal.innerHTML = '<div class="box" style="width:min(640px,92vw);background:#181b21">' +
+      '<div class="row"><b>浏览器禁止自动复制：请按 Ctrl+C 复制</b><span style="flex:1"></span><button onclick="document.getElementById(\'agentPromptFallback\').remove()">×</button></div>' +
+      '<textarea id="agentPromptText" style="width:100%;height:220px"></textarea></div>';
+    document.body.appendChild(modal);
+  }
+  const area = $('agentPromptText');
+  area.value = text;
+  area.focus(); area.select();
+  setStatus('自动复制被阻止，已选中提示词，按 Ctrl+C', 'warn');
+  return false;
+}
+
+async function bindAgent() {
+  const sessionId = $('bindSession') ? $('bindSession').value : '';
+  if (!sessionId) { setStatus('先在上方「认领会话」下拉里选一个会话', 'bad'); return; }
+  const data = await api('/api/agent/bind', { sessionId });
+  if (!data.ok) { setStatus(data.error, 'bad'); return; }
+  setStatus('已绑定 ' + data.sessionId.slice(-8), 'ok');
+  await copyStartPrompt();
+  await loadChanges();
+}
+
+async function refreshUnitData() {
+  $('unitDataInfo').textContent = '读取原理图网络表与板图…';
+  schematicNets = {};
+  try { if (typeof svgCache !== 'undefined') svgCache.clear(); } catch (error) { /* ignore */ }
+  await loadSchematicNets();
+  await loadBoard();
+  const count = Object.keys(schematicNets).length;
+  let msg = `引脚/网络已刷新：原理图 ${count} 个引脚`;
+  try {
+    const check = await api('/api/netcheck');
+    if (check.ok) {
+      msg += check.mismatchCount > 0 ? `；与 PCB 不一致 ${check.mismatchCount} 处（以原理图为准）` : '；与 PCB 完全一致';
+      $('unitDataInfo').className = check.mismatchCount > 0 ? 'warn' : 'ok';
+    }
+  } catch (error) { /* ignore */ }
+  $('unitDataInfo').textContent = msg;
+  await renderBoard();
+}
+
+let schematicData = null;
+
+function schToSvg(svg, event) {
+  const point = svg.createSVGPoint();
+  point.x = event.clientX; point.y = event.clientY;
+  const local = point.matrixTransform(svg.getScreenCTM().inverse());
+  return [local.x, local.y];
+}
+
+async function loadSchematic(unitId) {
+  const svg = $('schSvg');
+  if (!svg) return;
+  svg.innerHTML = '';
+  try {
+    const data = await api('/api/schematic?unit=' + encodeURIComponent(unitId || ''));
+    if (!data.ok) return;
+    schematicData = data;
+    const inner = (data.svg || '').replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>[\s\S]*$/, '');
+    const viewBox = ((data.svg || '').match(/viewBox="([^"]+)"/) || [])[1] || '';
+    svg.innerHTML = inner;
+    if (viewBox) {
+      svg.setAttribute('viewBox', viewBox);
+      const nums = viewBox.trim().split(/[\s,]+/).map(Number);
+      if (nums.length === 4) schViewBox = nums;
+      bindSchInteractions();
+    }
+    drawSchematicOverlay();
+  } catch (error) { showError('原理图加载：' + error.message); }
+}
+
+function drawSchematicOverlay() {
+  const svg = $('schSvg');
+  if (!svg || !schematicData) return;
+  const ns = 'http://www.w3.org/2000/svg';
+  const old = svg.querySelector('#schOverlay');
+  if (old) old.remove();
+  const g = document.createElementNS(ns, 'g');
+  g.setAttribute('id', 'schOverlay');
+  // 引脚：点击选中/取消
+  (schematicData.pins || []).forEach((pin) => {
+    const circle = document.createElementNS(ns, 'circle');
+    circle.setAttribute('cx', pin.x);
+    circle.setAttribute('cy', pin.y);
+    const selected = picker && picker.nodes.includes(pin.key);
+    circle.setAttribute('r', selected ? '1.4' : '0.8');
+    circle.setAttribute('fill', selected ? '#ffd166' : 'rgba(255,209,102,0.25)');
+    circle.setAttribute('stroke', selected ? '#ffffff' : '#ffd166');
+    circle.setAttribute('stroke-width', selected ? '0.45' : '0.22');
+    circle.setAttribute('cursor', 'pointer');
+    circle.dataset.key = pin.key;
+    circle.dataset.net = pin.net || '';
+    const title = document.createElementNS(ns, 'title');
+    title.textContent = `${pin.ref}.${pin.pin} ${pin.name || ''}  ${pin.net || '（无网络）'}`;
+    circle.appendChild(title);
+    g.appendChild(circle);
+  });
+  // 图纸符号引脚 / 层次标签 / 全局标签：连接点
+  (schematicData.ports || []).forEach((port) => {
+    const dot = document.createElementNS(ns, 'circle');
+    dot.setAttribute('cx', port.x);
+    dot.setAttribute('cy', port.y);
+    dot.setAttribute('r', '0.9');
+    dot.setAttribute('fill', port.kind === 'sheetpin' ? 'rgba(90,169,230,0.65)' : 'rgba(126,226,168,0.65)');
+    dot.setAttribute('stroke', port.kind === 'sheetpin' ? '#5aa9e6' : '#7ee2a8');
+    dot.setAttribute('stroke-width', '0.25');
+    dot.setAttribute('cursor', 'pointer');
+    dot.dataset.portNet = port.net;
+    dot.dataset.portKind = port.kind;
+    const ptitle = document.createElementNS(ns, 'title');
+    ptitle.textContent = `网络：${port.net}（${port.kind === 'sheetpin' ? '图纸符号端口' : '标签'}，点击选中该网络全部引脚）`;
+    dot.appendChild(ptitle);
+    g.appendChild(dot);
+  });
+  svg.appendChild(g);
+
+  // 悬停：状态栏显示引脚/网络名
+  svg.querySelectorAll('circle[data-key], circle[data-port-net], rect[data-net]').forEach((node) => {
+    node.addEventListener('mouseenter', () => {
+      if (node.dataset.portNet) setStatus('网络：' + node.dataset.portNet + '（' + (node.dataset.portKind === 'sheetpin' ? '图纸符号端口' : '标签') + '）', 'muted');
+      else if (node.tagName === 'rect') setStatus('网络：' + node.dataset.net, 'muted');
+      else {
+        const pin = (schematicData.pins || []).find((p) => p.key === node.dataset.key);
+        if (pin) setStatus(`${pin.ref}.${pin.pin}［${pin.name || ''}］→ ${pin.net || '（无网络）'}`, 'muted');
+      }
+    });
+  });
+
+  svg.onclick = (event) => {
+    if (!picker || !schematicData || schMoved) { schMoved = false; return; }
+    if (picker.kind === 'preview') return;
+    const target = event.target;
+    if (target.tagName === 'circle' && target.dataset.portNet) {
+      const net = target.dataset.portNet;
+      (schematicData.pins || []).filter((pin) => pin.net === net).forEach((pin) => {
+        if (!picker.nodes.includes(pin.key)) picker.nodes.push(pin.key);
+      });
+      renderNodePath();
+      drawSchematicOverlay();
+      return;
+    }
+    if (target.tagName === 'circle' && target.dataset.key) {
+      const key = target.dataset.key;
+      const idx = picker.nodes.indexOf(key);
+      if (idx >= 0) picker.nodes.splice(idx, 1);
+      else picker.nodes.push(key);
+      renderNodePath();
+      drawSchematicOverlay();
+      return;
+    }
+  };
+}
+
+let schViewBox = null;
+let schDragging = null;
+let schMoved = false;
+
+function schCurrentBox() {
+  const svg = $('schSvg');
+  const box = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+  return box.length === 4 && box.every((v) => Number.isFinite(v)) ? box : null;
+}
+
+function schSetBox(box) {
+  const svg = $('schSvg');
+  svg.setAttribute('viewBox', box.map((v) => Number(v.toFixed(3))).join(' '));
+}
+
+function zoomSch(factor) {
+  const svg = $('schSvg');
+  const box = schCurrentBox();
+  if (!box) return;
+  const [vx, vy, vw, vh] = box;
+  const nw = vw * factor, nh = vh * factor;
+  schSetBox([vx + (vw - nw) / 2, vy + (vh - nh) / 2, nw, nh]);
+}
+
+function resetSchZoom() {
+  if (schViewBox) schSetBox(schViewBox);
+}
+
+function bindSchInteractions() {
+  const svg = $('schSvg');
+  if (!svg || svg.dataset.bound) return;
+  svg.dataset.bound = '1';
+  svg.addEventListener('wheel', (event) => {
+    const box = schCurrentBox();
+    if (!box) return;
+    event.preventDefault();
+    const rect = svg.getBoundingClientRect();
+    const [vx, vy, vw, vh] = box;
+    const mx = (event.clientX - rect.left) / rect.width * vw + vx;
+    const my = (event.clientY - rect.top) / rect.height * vh + vy;
+    const factor = event.deltaY < 0 ? 0.85 : 1.18;
+    schSetBox([mx - (mx - vx) * factor, my - (my - vy) * factor, vw * factor, vh * factor]);
+  }, { passive: false });
+  svg.addEventListener('mousedown', (event) => {
+    if (event.button !== 0) return;
+    const box = schCurrentBox();
+    if (!box) return;
+    schDragging = { x: event.clientX, y: event.clientY, box, width: svg.getBoundingClientRect().width };
+    schMoved = false;
+  });
+  window.addEventListener('mousemove', (event) => {
+    if (!schDragging) return;
+    const dx = event.clientX - schDragging.x;
+    const dy = event.clientY - schDragging.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) schMoved = true;
+    if (!schMoved) return;
+    const scale = schDragging.box[2] / Math.max(1, schDragging.width);
+    schSetBox([schDragging.box[0] - dx * scale, schDragging.box[1] - dy * scale,
+               schDragging.box[2], schDragging.box[3]]);
+  });
+  window.addEventListener('mouseup', () => { schDragging = null; });
+}
+
+async function autoChangePreview() {
+  const id = new URLSearchParams(location.search).get('change');
+  if (!id) return;
+  for (let i = 0; i < 100; i++) {
+    if (state && board) break;
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  }
+  if (!board) await loadBoard();
+  await previewChange(id);
+}
+autoChangePreview();
+
+(function openTabFromHash() {
+  const tab = (location.hash || '').replace('#', '');
+  if (!tab) return;
+  const btn = document.querySelector('nav button[data-tab="' + tab + '"]');
+  if (btn) btn.click();
+})();
+</script>
+</body>
+</html>

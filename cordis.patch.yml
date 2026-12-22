@@ -1,0 +1,9 @@
+- insert:
+    - id: hwforge
+      name: dsh-hwforge
+      config:
+        projectRoots: []
+        pollMs: 1000
+        autoClaim: true
+        maxAttempts: 3
+        kicadCliPath: ''

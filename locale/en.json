@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "HWF Studio",
+    "description": "HWF Studio (sidebar entry 硬件工坊): KiCad 10 hardware workspace for unit annotations, PCB preferences/regions/guides, prompt generation, task mailbox, and reviewable PCB changes with DRC checks. Requires KiCad 10 on the local machine.",
+    "detail": "docs/DETAIL.md"
+  }
+}

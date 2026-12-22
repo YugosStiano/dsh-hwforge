@@ -1,0 +1,62 @@
+{
+  "name": "dsh-hwforge",
+  "version": "0.4.0",
+  "type": "module",
+  "description": "KiCad 10 hardware design workspace for DeepSeek Harness: unit annotations, PCB regions and guides, prompts, task mailbox, and reviewable PCB changes with DRC checks.",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "src",
+    "templates",
+    "skill",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "plugin",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  },
+  "license": "MIT",
+  "author": "YugosStiano",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YugosStiano/dsh-hwforge.git"
+  },
+  "homepage": "https://github.com/YugosStiano/dsh-hwforge#readme",
+  "bugs": {
+    "url": "https://github.com/YugosStiano/dsh-hwforge/issues"
+  },
+  "keywords": [
+    "deepseek",
+    "harness",
+    "dsh",
+    "dsh-plugin",
+    "kicad",
+    "pcb",
+    "hardware",
+    "eda",
+    "schematic"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}

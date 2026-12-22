@@ -1,0 +1,10 @@
+# HWF PCB assistant dependencies.
+# ASCII only: pip reads this file with the system code page (GBK), so non-ASCII
+# comments make KiCad's dependency install fail silently.
+#
+# wxPython is deliberately NOT listed. The plugin reuses the wxPython bundled
+# with KiCad (4.3.1 on 10.0.x) through the interpreter's base installation;
+# the PyPI 4.2.2 wheel in an isolated venv creates no visible window on this
+# machine (verified 2026-12-12). The plugin falls back to KiCad's site-packages
+# when wx is not importable from the venv.
+kicad-python==0.9.3

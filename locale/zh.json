@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "硬件工坊",
+    "description": "HWF Studio（左侧栏「硬件工坊」）：KiCad 10 硬件设计工作台，含原理图单元标注、PCB 偏好/区域/指引、提示词生成、任务信箱与带 DRC 检查的变更审阅。需要本机安装 KiCad 10。",
+    "detail": "docs/DETAIL.md"
+  }
+}
