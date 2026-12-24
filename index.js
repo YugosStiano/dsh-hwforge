@@ -19,7 +19,7 @@ import {
 } from './src/util.js'
 
 export const name = 'hwforge'
-export const inject = ['tools', 'sessionController', 'skills', 'commands', 'sessions']
+export const inject = ['tools', 'sessionController', 'skills', 'commands', 'workspaceRegistry']
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const SKILL_DIR = join(HERE, 'skill', 'hardware-design-sop')
@@ -466,67 +466,42 @@ function applyInner(ctx, config = {}) {
         return { kind: 'success', text: `已解绑 ${hw.name ?? basename(root)}` }
       }
       if (sub === 'agent') {
-        const root = argument ? rootOf(argument) : [...knownRoots][0]
-        if (!root) return { kind: 'error', text: '还没有工程：先用 /hwf bind <工程目录>' }
+        // Never guess the project from the first entry in the mailbox registry.
+        const root = argument ? projectRoot(argument, allowedRoots) :
+          (knownRoots.size === 1 ? [...knownRoots][0] : null)
+        if (!root || !(await exists(join(root, 'hw', 'hw.json')))) {
+          return { kind: 'error', text: '请明确指定 HWF 工程：/hwf agent <工程目录>' }
+        }
+        const controller = ctx.sessionController
+        if (!controller?.create || !controller.prompt || !ctx.workspaceRegistry?.create) {
+          return { kind: 'error', text: '当前宿主不支持创建会话，请在新会话使用 /hwf bind <工程目录>' }
+        }
         const soul = join(root, 'hw', 'agents', 'hwf-agent.md')
         const prompt = [
-          '【初始任务】（这是你被创建后的第一个任务）',
-          '1) 完整阅读 ' + soul + '，这是你的 soul：纪律与默认规则；',
-          '2) 用 8 行以内复述你必须遵守的纪律与默认规则（走线/铺铜 90°/45°、感性器件与晶振下方禁布、板边 2mm 禁布、每次任务全新不看历史、改动只写 preview 板、DRC 门禁）；',
-          '3) 读取工程根 ' + root + ' 下的 hw/hw.json、hw/units/*/unit.json、hw/pcb/layout.json，报告：单元数量、有标注的单元、区域/指引数量、PCB 偏好条目；',
-          '4) 报告当前未完成任务与变更单，并给出一个你建议的下一步。',
-          '完成后等待我的下一个任务。',
+          `你是 KiCad 10 硬件设计智能体。本次仅初始化，工程根：${root}`,
+          (await exists(soul)) ? `请阅读 ${soul}。` : '请使用 hardware-design-sop 技能。',
+          '仅报告单元、标注、区域、指引和待处理任务概况。不自动接单、不执行测试、不修改工程，等待下一步指令。',
         ].join('\n')
-        const sessions = ctx.sessions
-        const newId = `session-${randomUUID()}`
+        const workspace = await ctx.workspaceRegistry.create(root)
+        if (!workspace?.id) throw new Error('未取得工程工作区 ID')
+        const { sessionId: id } = await controller.create({ workspaceId: workspace.id })
+        if (!id) throw new Error('未取得新会话 ID')
         try {
-          // 该服务要求显式传入会话 id，再给选项
-          const created = await sessions.create(newId, { prompt, cwd: root, title: 'HWF 智能体' })
-          const id = created?.id ?? created?.session?.id ?? newId
-          // 写入会话标题，便于在侧栏识别
-          try {
-            const cachePath = join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'storages', 'session_projcache', 'sessions', `${id}.json`)
-            const cache = JSON.parse(await readFile(cachePath, 'utf8'))
-            cache.record = cache.record || {}
-            cache.record.rows = cache.record.rows || {}
-            cache.record.rows.title = { ver: 1, seq: (cache.record.rows.title?.seq ?? 0) + 1, val: 'HWF 智能体' }
-            await writeJsonAtomic(cachePath, cache)
-          } catch (error) {
-            void watchLog(`set session title failed: ${String(error?.message ?? error)}`)
-          }
-          let registered = false
-          try {
-            const storePath = join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'storages', 'workspace.json')
-            const store = JSON.parse(await readFile(storePath, 'utf8'))
-            const workspaceId = store?.global?.defaultWorkspaceId
-            const workspace = workspaceId ? store?.tables?.workspaces?.[workspaceId] : null
-            if (workspace && Array.isArray(workspace.sessionIds) && !workspace.sessionIds.includes(id)) {
-              workspace.sessionIds.push(id)
-              workspace.updatedAt = new Date().toISOString()
-              await writeJsonAtomic(storePath, store)
-              registered = true
-            }
-          } catch (error) {
-            void watchLog(`register session failed: ${String(error?.message ?? error)}`)
-          }
-          // 没有消息的空会话在侧栏不可见，创建后立即投递引导词
-          try {
-            if (ctx.sessionController && typeof ctx.sessionController.prompt === 'function') {
-              void ctx.sessionController.prompt(
-                { requestId: randomUUID(), sessionId: id, mode: 'queue', content: prompt },
-              )
-            }
-          } catch (error) {
-            void watchLog(`bootstrap prompt failed: ${String(error?.message ?? error)}`)
-          }
-          return {
-            kind: 'success',
-            text: `已创建智能体会话：${id}${registered ? '（已登记到工作区）' : '（未能登记到工作区，重启 DSH 后可能不显示）'}`,
-          }
+          await controller.rename?.({ sessionId: id, title: 'HWF 智能体' })
         } catch (error) {
-          const message = String(error?.message ?? error)
-          return { kind: 'error', text: `创建会话失败：${message}` }
+          void watchLog(`session rename failed: ${String(error?.message ?? error)}`)
         }
+        try {
+          const reply = await controller.prompt({
+            requestId: randomUUID(), sessionId: id, mode: 'queue',
+            content: [{ type: 'text', text: prompt }],
+            clientTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          }, new AbortController().signal)
+          if (reply?.accepted === false) throw new Error('会话未接受提示词')
+        } catch (error) {
+          return { kind: 'error', text: `已创建会话 ${id}，初始化投递未确认：${error.message}。请检查该会话，不要重复创建。` }
+        }
+        return { kind: 'success', text: `已创建智能体会话：${id}，已提交初始化提示词，未更改工程绑定。` }
       }
       if (sub === 'studio') {
         const port = Number(config.studioPort ?? 8766)
@@ -571,7 +546,7 @@ function applyInner(ctx, config = {}) {
     ctx.commands?.register({
       name: 'hwf',
       description: 'HWF：绑定 KiCad 工程到当前会话、查看状态、跑七步流程',
-      input: { hint: '[status|projects|studio|pick|init|bind|flow] [工程目录]' },
+      input: { hint: '[status|projects|studio|pick|init|bind|agent|flow] [工程目录]' },
       handler: runHwfCommand,
     })
   } catch (error) {
