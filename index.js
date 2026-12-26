@@ -981,10 +981,10 @@ function applyInner(ctx, config = {}) {
 
   // ------------------------------------------------------------ mailbox
   const claim = async (root, task) => {
-    await watchLog(`claim ${task.id} (${task.type}) root=${root}`)
     const hw = await readProject(root)
     const sessionId = hw.binding?.sessionId
     if (!sessionId) return false
+    await watchLog(`claim ${task.id} (${task.type}) root=${root}`)
     const file = join(root, 'hw', 'tasks', `${task.id}.json`)
     const attempt = (task.attempts ?? 0) + 1
     const claimed = { ...task, state: 'accepted', attempts: attempt, acceptedAt: nowIso(), claimedBy: 'dsh' }
@@ -1035,14 +1035,16 @@ function applyInner(ctx, config = {}) {
     try {
       const registered = await loadRegistry()
       for (const root of registered) knownRoots.add(root)
-      // Bootstrapping: watch every configured project that already has a mailbox.
-      for (const root of knownRoots) void saveRegistry(knownRoots).catch(() => {})
       if (!globalThis.__hwfTick) globalThis.__hwfTick = 0
       globalThis.__hwfTick += 1
       if (globalThis.__hwfTick % 30 === 1) {
         await watchLog(`tick roots=${knownRoots.size} registry=${registered.length}`)
       }
       for (const root of knownRoots) {
+        // 未绑定会话的工程没有投递目标：任务留在信箱里，轮询时静默跳过，不写日志。
+        let project
+        try { project = await readProject(root) } catch { continue }
+        if (!project.binding?.sessionId) continue
         for (const task of await listTasks(root)) {
           // A claim whose prompt never got picked up would otherwise stall forever.
           if (task.state === 'accepted') {

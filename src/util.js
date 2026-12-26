@@ -1,16 +1,39 @@
 // Shared filesystem, JSON, id, and event-log helpers for the HWF Host plugin.
 import { createHash, randomUUID } from 'node:crypto'
-import { appendFile, copyFile, mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises'
+import { appendFile, copyFile, mkdir, readFile, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 
 const encoder = new TextEncoder()
 
 /** Write UTF-8 text (no BOM) atomically: temp file in the same directory, then rename. */
-export async function writeTextAtomic(file, text) {
+const writeQueues = new Map()
+export function writeTextAtomic(file, text) {
+  // Serialize writes to the same file in this process. Windows rename() can
+  // return EPERM when two writers race on one target, leaving stale .tmp files.
+  const previous = writeQueues.get(file) ?? Promise.resolve()
+  const task = previous.catch(() => {}).then(() => atomicWrite(file, text))
+  writeQueues.set(file, task)
+  return task.finally(() => { if (writeQueues.get(file) === task) writeQueues.delete(file) })
+}
+
+async function atomicWrite(file, text) {
   await mkdir(dirname(file), { recursive: true })
-  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`
+  const tmp = `${file}.${process.pid}.${Date.now()}.${randomUUID().slice(0, 8)}.tmp`
   await writeFile(tmp, text, { encoding: 'utf8' })
-  await rename(tmp, file)
+  try {
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        await rename(tmp, file)
+        return
+      } catch (error) {
+        if (attempt >= 4 || !['EPERM', 'EACCES', 'EBUSY'].includes(error?.code)) throw error
+        await new Promise((resolve) => setTimeout(resolve, 15 * (attempt + 1)))
+      }
+    }
+  } catch (error) {
+    try { await unlink(tmp) } catch { /* best effort */ }
+    throw error
+  }
 }
 
 export async function writeJsonAtomic(file, value) {
